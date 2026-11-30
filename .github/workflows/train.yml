@@ -1,11 +1,14 @@
-name: backtest
-# اختبار الاستراتيجية على الأسهم اللي انفجرت فعلاً — تشغيل يدوي
+name: train
+# تدريب عماد بوت: باك تست على الأسهم اللي انفجرت فعلاً + تدريب النموذج
+# كل أحد تلقائياً (يتعلم من الأسبوع الجديد) + زر تشغيل يدوي
 on:
+  schedule:
+    - cron: "17 8 * * 0"
   workflow_dispatch:
     inputs:
       days:
         description: "كم يوم للخلف"
-        default: "90"
+        default: "180"
 permissions:
   contents: write
 concurrency:
@@ -14,7 +17,7 @@ concurrency:
 jobs:
   run:
     runs-on: ubuntu-latest
-    timeout-minutes: 150
+    timeout-minutes: 300
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -27,12 +30,15 @@ jobs:
           ALPACA_KEY: ${{ secrets.ALPACA_KEY }}
           ALPACA_SECRET: ${{ secrets.ALPACA_SECRET }}
           SEC_USER_AGENT: ${{ secrets.SEC_USER_AGENT }}
-        run: python backtest_real.py ${{ github.event.inputs.days }}
+        run: |
+          python backtest_real.py ${{ github.event.inputs.days || '180' }}
+          python ml.py
       - name: Save report
         if: always()
         run: |
           git config user.name "trading-bot"
           git config user.email "bot@users.noreply.github.com"
-          git add -f backtest_report.md backtest_trades.csv 2>/dev/null || true
-          git commit -m "تقرير الباك تست $(date -u +%F)" || echo "nothing new"
+          git add -A backtest_report.md ml_dataset.csv ml_report.md strategy_choice.json 2>/dev/null || true
+          git add -A model.joblib 2>/dev/null || git rm -q --cached model.joblib 2>/dev/null || true
+          git commit -m "تدريب $(date -u +%F)" || echo "nothing new"
           git pull --rebase && git push

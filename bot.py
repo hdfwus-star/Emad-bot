@@ -15,6 +15,7 @@
     - السوق مو خايف (VIX)
 """
 import csv
+import json
 import logging
 import os
 import time as pytime
@@ -35,14 +36,15 @@ from alpaca.trading.requests import (GetOrdersRequest, LimitOrderRequest, Replac
 
 from dataclasses import replace
 
-from backtest import gate
 from scanner import scan
 from halal import is_halal
 from notify import notify
 from guards import monte_carlo, risk_check, sec_red_flags, sec_shares_outstanding
 from collections import Counter
 
-from strategy import Settings, check_signal, position_size, screen_reason
+import numpy as np
+
+from strategy import Settings, check_signal, features, position_size, screen_reason
 
 # ====================== الإعدادات ======================
 PAPER = os.environ.get("LIVE", "") != "YES"  # تجريبي دائماً إلا إذا كتبت LIVE=YES بنفسك
@@ -81,6 +83,16 @@ trading = TradingClient(KEY, SECRET, paper=PAPER)
 data = StockHistoricalDataClient(KEY, SECRET)
 screener = ScreenerClient(KEY, SECRET)
 S = Settings()
+try:  # أفضل نسخة من الاستراتيجية حسب آخر تدريب (ml.py)
+    _choice = json.loads((BASE / "strategy_choice.json").read_text(encoding="utf-8"))
+    S = replace(S, **_choice.get("params", {}))
+except Exception:
+    _choice = {"variant": "سرحان الأصلي"}
+try:  # النموذج المدرب — موجود بس إذا نجح في الاختبار على أيام ما شافها
+    import joblib
+    MODEL = joblib.load(BASE / "model.joblib")
+except Exception:
+    MODEL = None
 
 
 def load_float_csv() -> dict:
@@ -186,24 +198,46 @@ _history: dict = {}  # شمعات 60 يوم لكل سهم (للباك تست و�
 
 
 def symbol_settings(symbol: str):
-    """فكرة StockEdge: باك تست على السهم -> إما ممنوع أو مسموح بهدف واحد محدد."""
-    if symbol in _gate_cache:
-        return _gate_cache[symbol]
-    end = datetime.now(NY).replace(hour=0, minute=0)
-    req = StockBarsRequest(symbol_or_symbols=symbol, timeframe=TimeFrame(5, TimeFrameUnit.Minute),
-                           start=end - timedelta(days=GATE_DAYS), end=end)
-    df = data.get_stock_bars(req).df
-    result = None
-    if not df.empty:
-        _history[symbol] = df.xs(symbol, level="symbol")
-        best, avg = gate(_history[symbol], symbol, S)
-        if best:
-            result = replace(S, orb_target_mult=best[0], pullback_rr=best[1])
-            log.info("🧪 %s مسموح: هدف ×%s / %sR (متوسط %+.2fR)", symbol, best[0], best[1], avg)
-        else:
-            log.info("⛔ %s ممنوع: الباك تست سالب", symbol)
-    _gate_cache[symbol] = result
-    return result
+    """يحمّل تاريخ السهم (60 يوم) لآلة الزمن. فلتر StockEdge انشال: الباك تست الحقيقي أثبت إنه يضر."""
+    if symbol not in _gate_cache:
+        end = datetime.now(NY).replace(hour=0, minute=0)
+        try:
+            df = data.get_stock_bars(StockBarsRequest(symbol_or_symbols=symbol,
+                                                      timeframe=TimeFrame(5, TimeFrameUnit.Minute),
+                                                      start=end - timedelta(days=GATE_DAYS), end=end)).df
+            if not df.empty:
+                _history[symbol] = df.xs(symbol, level="symbol")
+        except Exception:
+            pass
+        _gate_cache[symbol] = S
+    return _gate_cache[symbol]
+
+
+_spy_cache: dict = {}
+
+
+def spy_change() -> float:
+    """اتجاه السوق كامل: تغير SPY من افتتاح اليوم (يتحدث كل 5 دقايق)."""
+    key = datetime.now(NY).strftime("%H%M")[:-1]
+    if key not in _spy_cache:
+        b = today_bars("SPY")
+        _spy_cache[key] = float(b["close"].iloc[-1] / b["open"].iloc[0] - 1) if not b.empty else 0.0
+    return _spy_cache[key]
+
+
+def ml_approves(sym: str, bars: pd.DataFrame, sig) -> bool:
+    """النموذج المدرب يقرر: احتمال الربح فوق الحد؟ (إذا ما فيه نموذج = موافق)"""
+    if MODEL is None:
+        return True
+    sma200, avg_vol, prev_close = daily_context(sym)
+    ctx = {"gap": float(bars["open"].iloc[0]) / prev_close - 1 if prev_close else 0.0,
+           "rvol": relative_volume(sym, float(bars["volume"].sum()), avg_vol),
+           "shares": sec_shares_outstanding(sym) or 0, "spy_change": spy_change()}
+    f = features(bars, sig, ctx)
+    x = np.array([[f.get(k[2:], 0.0) for k in MODEL["features"]]])
+    p = float(MODEL["model"].predict_proba(x)[0, 1])
+    log.info("🧠 %s: احتمال الربح %.0f%% (الحد %.0f%%)", sym, p * 100, MODEL["threshold"] * 100)
+    return p >= MODEL["threshold"]
 
 
 REJECTS: Counter = Counter()   # ليش انرفضت الأسهم اليوم — يكشف أي شرط يخنق البوت
@@ -249,9 +283,7 @@ def build_watchlist() -> list:
             REJECTS["إفصاح خطير في SEC"] += 1
             log.info("🚫 %s مرفوض من إفصاحات SEC: %s", sym, " | ".join(flags))
             continue
-        if symbol_settings(sym) is None:
-            REJECTS["الباك تست سالب"] += 1
-            continue
+        symbol_settings(sym)
         picked.append((rvol, sym))
         log.info("✅ %s  سعر=%.2f  RVOL=%.1f  Float=%.1fM", sym, price, rvol, fl / 1e6)
     picked.sort(reverse=True)
@@ -364,7 +396,7 @@ def daily_report(start_equity: float, trades_today: int):
         journal({"التاريخ": datetime.now(NY).strftime("%Y-%m-%d"),
                  **{k: REJECTS.get(k, 0) for k in ("Float غير معروف", "Float كبير", "السعر خارج النطاق",
                     "حجم التداول ضعيف", "اليوم أحمر", "تحت متوسط 200 يوم", "أرباح خلال 3 أيام",
-                    "غير متوافق شرعياً", "إفصاح خطير في SEC", "الباك تست سالب")}}, "rejections.csv")
+                    "غير متوافق شرعياً", "إفصاح خطير في SEC", "النموذج رفض الصفقة")}}, "rejections.csv")
         log.info("🔍 أسباب الرفض اليوم: %s", dict(REJECTS.most_common()))
     notify(f"📊 تقرير اليوم: {pnl:+.2f}$ ({pnl / start_equity * 100:+.2f}%) · صفقات اليوم: {trades_today}\n"
            f"الرصيد: {end_equity:,.2f}$")
@@ -374,6 +406,8 @@ def run():
     log.info("البوت اشتغل — %s", "حساب تجريبي" if PAPER else "⚠️ حساب حقيقي")
     acct0 = trading.get_account()  # يتأكد إن المفاتيح شغالة
     log.info("✅ متصل بـ Alpaca — الرصيد: %.2f$", float(acct0.equity))
+    log.info("🧭 الاستراتيجية: %s · النموذج المدرب: %s", _choice.get("variant"),
+             f"شغال (حد {MODEL['threshold']:.0%})" if MODEL else "ما فيه — يمشي بالقواعد")
     if START_WINDOW:
         a, b = START_WINDOW.split("-")
         t = datetime.now(NY).strftime("%H:%M")
@@ -441,6 +475,9 @@ def run():
             sym_s = symbol_settings(sym) or S
             sig = check_signal(sym, bars, sym_s, orb_already_taken=sym in orb_taken)
             if not sig:
+                continue
+            if not ml_approves(sym, bars, sig):
+                REJECTS["النموذج رفض الصفقة"] += 1
                 continue
             # آلة الزمن: نحاكي 2,000 جلسة للصفقة من الحين لين الإغلاق
             bars_left = int((datetime.combine(now.date(), S.flatten_at, NY) - now).total_seconds() // 300)

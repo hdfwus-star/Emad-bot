@@ -14,7 +14,7 @@ from datetime import datetime
 
 import pandas as pd
 
-from strategy import Settings, check_signal
+from strategy import Settings, check_signal, features
 
 S = Settings()
 
@@ -25,7 +25,7 @@ LIMIT_PCT = 0.003    # أمر الدخول محدد السعر: أعلى من ا
 BREAKEVEN_R = 1.0    # إذا وصل الربح 1R ننقل الوقف لسعر الدخول
 
 
-def simulate_day(symbol: str, day: pd.DataFrame, s: Settings = S, costs: bool = True) -> list:
+def simulate_day(symbol: str, day: pd.DataFrame, s: Settings = S, costs: bool = True, ctx_fn=None) -> list:
     """
     محاكاة يوم واحد بنفس منطق البوت الحي:
     - الدخول بأمر محدد السعر (ما ينفذ إذا السعر طار فوق الحد)
@@ -77,6 +77,8 @@ def simulate_day(symbol: str, day: pd.DataFrame, s: Settings = S, costs: bool = 
         pos = {"symbol": symbol, "date": day.index[i].date(), "setup": sig.setup,
                "entry": round(fill, 4), "stop": sig.stop, "stop0": sig.stop, "target": sig.target,
                "risk": fill - sig.stop}
+        if ctx_fn is not None:  # نسجل وصف لحظة الدخول عشان التدريب
+            pos.update({f"f_{k}": v for k, v in features(day.iloc[:i], sig, ctx_fn(symbol, day.index[i - 1])).items()})
         orb_taken |= sig.setup == "ORB"
         manage(bar)  # الشمعة نفسها ممكن تضرب الوقف/الهدف
     if pos:
@@ -84,13 +86,13 @@ def simulate_day(symbol: str, day: pd.DataFrame, s: Settings = S, costs: bool = 
     return trades
 
 
-def run_backtest(bars_by_symbol: dict, s: Settings = S, costs: bool = True) -> pd.DataFrame:
+def run_backtest(bars_by_symbol: dict, s: Settings = S, costs: bool = True, ctx_fn=None) -> pd.DataFrame:
     trades = []
     for sym, df in bars_by_symbol.items():
         local = df.index.tz_convert("America/New_York")
         df = df[(local.time >= pd.Timestamp("09:30").time()) & (local.time < pd.Timestamp("16:00").time())]
         for _, day in df.groupby(df.index.tz_convert("America/New_York").date):
-            trades += simulate_day(sym, day, s, costs)
+            trades += simulate_day(sym, day, s, costs, ctx_fn)
     t = pd.DataFrame(trades)
     if t.empty:
         return t

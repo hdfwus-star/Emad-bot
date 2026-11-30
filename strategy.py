@@ -16,6 +16,7 @@ from dataclasses import dataclass
 from datetime import time
 from typing import Optional
 
+import numpy as np
 import pandas as pd
 
 
@@ -31,6 +32,9 @@ class Settings:
     orb_target_mult: float = 1.0       # هدف الاختراق = عرض النطاق × هذا الرقم
     min_risk_pct: float = 0.008        # الوقف لازم يبعد 0.8% على الأقل، وإلا التكاليف تاكل الصفقة
     max_risk_pct: float = 0.08         # والوقف البعيد جداً (فوق 8%) = مخاطرة ما تستاهل
+    use_orb: bool = True               # إعداد اختراق نطاق الافتتاح
+    use_pullback: bool = True          # إعداد الارتداد من VWAP
+    atr_stop_mult: float = 0.0         # >0: الوقف = الدخول - (هذا × متوسط مدى الشمعة ATR) — أوسع للأسهم السريعة
     # الأوقات بتوقيت نيويورك (البوت يحوّل تلقائياً، ما يهمك فرق التوقيت الصيفي)
     open_window: tuple = (time(9, 45), time(10, 30))
     close_window: tuple = (time(15, 0), time(15, 50))
@@ -58,6 +62,13 @@ def add_vwap(bars: pd.DataFrame) -> pd.DataFrame:
     cum_vol = df["volume"].cumsum().replace(0, pd.NA)
     df["vwap"] = (typical * df["volume"]).cumsum() / cum_vol
     return df
+
+
+def atr(bars: pd.DataFrame, n: int = 14) -> float:
+    """متوسط مدى الشمعة (Average True Range) — يقيس سرعة حركة السهم."""
+    h, l, c = bars["high"], bars["low"], bars["close"]
+    tr = pd.concat([h - l, (h - c.shift()).abs(), (l - c.shift()).abs()], axis=1).max(axis=1)
+    return float(tr.tail(n).mean())
 
 
 def opening_range(bars: pd.DataFrame) -> Optional[tuple]:
@@ -143,15 +154,20 @@ def check_signal(symbol: str, bars: pd.DataFrame, s: Settings,
     if (close - vwap) / vwap > s.max_vwap_extension:
         return None
 
+    a = atr(df) if s.atr_stop_mult > 0 else 0.0
+
     # --- الإعداد الأول: اختراق نطاق الافتتاح ---
-    orng = opening_range(df)
+    orng = opening_range(df) if s.use_orb else None
     if orng and not orb_already_taken:
         hi, lo = orng
         width = hi - lo
         first_close_above = close > hi and float(prev["close"]) <= hi
         if width > 0 and first_close_above:
+            stop = hi - width / 2
+            if a:
+                stop = min(stop, close - s.atr_stop_mult * a)
             sig = Signal(symbol, "ORB", entry=close,
-                         stop=round(hi - width / 2, 2),
+                         stop=round(stop, 2),
                          target=round(close + width * s.orb_target_mult, 2), bar_time=ts)
             if _risk_ok(sig, s):
                 return sig
@@ -159,8 +175,10 @@ def check_signal(symbol: str, bars: pd.DataFrame, s: Settings,
     # --- الإعداد الثاني: ارتداد من VWAP بشمعة خضراء ---
     touched = float(last["low"]) <= vwap * (1 + s.vwap_touch_tolerance)
     green = close > float(last["open"])
-    if touched and green:
+    if s.use_pullback and touched and green:
         stop = round(min(float(last["low"]), vwap) * 0.998, 2)
+        if a:
+            stop = min(stop, round(close - s.atr_stop_mult * a, 2))
         stop = min(stop, round(close * (1 - s.min_risk_pct), 2))  # وقف أوسع من التكاليف
         risk = close - stop
         if risk > 0:
@@ -169,6 +187,37 @@ def check_signal(symbol: str, bars: pd.DataFrame, s: Settings,
             if _risk_ok(sig, s):
                 return sig
     return None
+
+
+def features(bars: pd.DataFrame, sig: "Signal", ctx: Optional[dict] = None) -> dict:
+    """
+    وصف رقمي للحظة الدخول — نفس الدالة للباك تست وللبوت الحي، عشان النموذج يشوف نفس الشي.
+    ctx (اختياري): gap, rvol, shares, spy_change, news
+    """
+    df = add_vwap(bars)
+    last = df.iloc[-1]
+    close = float(last["close"])
+    t = df.index[-1].tz_convert("America/New_York")
+    orng = opening_range(df)
+    day_open = float(df["open"].iloc[0])
+    vols = df["volume"]
+    f = {
+        "setup_orb": 1.0 if sig.setup == "ORB" else 0.0,
+        "minute": (t.hour - 9) * 60 + t.minute - 30,
+        "vwap_dist": (close - float(last["vwap"])) / close,
+        "orb_width": ((orng[0] - orng[1]) / close) if orng else 0.0,
+        "risk_pct": sig.risk_per_share / close,
+        "reward_risk": (sig.target - sig.entry) / sig.risk_per_share if sig.risk_per_share > 0 else 0.0,
+        "atr_pct": atr(df) / close,
+        "day_change": close / day_open - 1,
+        "last_bar_vol_ratio": float(vols.iloc[-1] / max(vols.iloc[:-1].mean(), 1)),
+        "last_bar_body": (close - float(last["open"])) / close,
+        "high_dist": (float(df["high"].max()) - close) / close,
+    }
+    for k in ("gap", "rvol", "shares", "spy_change", "news"):
+        f[k] = float((ctx or {}).get(k) or 0.0)
+    f["log_shares"] = float(np.log10(f.pop("shares") + 1))
+    return f
 
 
 def _risk_ok(sig: "Signal", s: Settings) -> bool:

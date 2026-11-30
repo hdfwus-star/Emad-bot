@@ -19,12 +19,14 @@ from zoneinfo import ZoneInfo
 
 import pandas as pd
 
-from backtest import gate, run_backtest
+from dataclasses import replace
+
+from backtest import run_backtest
 from strategy import Settings
 
 NY = ZoneInfo("America/New_York")
-DAYS = int(os.environ.get("BT_DAYS", "90"))
-MAX_CANDIDATES = int(os.environ.get("BT_MAX", "400"))
+DAYS = int(os.environ.get("BT_DAYS", "180"))
+MAX_CANDIDATES = int(os.environ.get("BT_MAX", "1200"))
 S = Settings()
 
 
@@ -102,45 +104,68 @@ def float_ok(cands):
     return cands[cands["symbol"].map(keep)]
 
 
+VARIANTS = {
+    "سرحان الأصلي": S,
+    "وقف أوسع (ATR×1.5)": replace(S, atr_stop_mult=1.5),
+    "اختراق فقط + وقف أوسع": replace(S, use_pullback=False, atr_stop_mult=1.5),
+}
+
+
+def spy_changes(data, start, end):
+    """تغير SPY من افتتاح اليوم لكل شمعة 5 دقايق — اتجاه السوق كامل."""
+    from alpaca.data.timeframe import TimeFrame, TimeFrameUnit
+    df, _ = bars(data, "SPY", TimeFrame(5, TimeFrameUnit.Minute), start, end)
+    if df.empty:
+        return pd.Series(dtype=float)
+    df = df.xs("SPY", level="symbol")
+    d = df.index.tz_convert(NY).date
+    opens = df.groupby(d)["open"].transform("first")
+    return (df["close"] / opens - 1)
+
+
 def run():
     trading, data = clients()
     from alpaca.data.timeframe import TimeFrame, TimeFrameUnit
+    from guards import sec_shares_outstanding
     cands, feed = find_gappers(trading, data)
     cands = sma200_ok(data, cands)
     print(f"بعد متوسط 200 يوم: {len(cands)}", flush=True)
-    strict = float_ok(cands) if os.environ.get("SEC_USER_AGENT") else cands.iloc[0:0]
-    loose = cands.sort_values("rvol", ascending=False).head(MAX_CANDIDATES)
+    cands = cands.sort_values("rvol", ascending=False).head(MAX_CANDIDATES)
+    shares = {sym: (sec_shares_outstanding(sym) if os.environ.get("SEC_USER_AGENT") else None)
+              for sym in cands["symbol"].unique()}
+    t_start = datetime.combine(min(cands["date"]), datetime.min.time(), NY) if len(cands) else datetime.now(NY)
+    spy = spy_changes(data, t_start, datetime.now(NY) - timedelta(minutes=20))
+    info = {(r.symbol, r.date): (r.gap, r.rvol) for r in cands.itertuples()}
 
-    results = {}
-    for label, cset in (("صارم (Float<20M)", strict), ("موسّع (بدون شرط Float)", loose)):
-        rows_all, rows_gated = [], []
-        for sym, grp in (cset.groupby("symbol") if not cset.empty else []):
-            days = sorted(grp["date"])
-            start = datetime.combine(days[0] - timedelta(days=70), datetime.min.time(), NY)
-            end = datetime.combine(days[-1] + timedelta(days=1), datetime.min.time(), NY)
-            df, _ = bars(data, sym, TimeFrame(5, TimeFrameUnit.Minute), start, end)
-            if df.empty:
+    def ctx_fn(sym, ts):
+        g, rv = info.get((sym, ts.tz_convert(NY).date()), (0, 0))
+        sc = float(spy.asof(ts)) if len(spy) else 0.0
+        return {"gap": g, "rvol": rv, "shares": shares.get(sym) or 0, "spy_change": sc}
+
+    results = {name: [] for name in VARIANTS}
+    done = 0
+    for sym, grp in (cands.groupby("symbol") if not cands.empty else []):
+        days = sorted(grp["date"])
+        start = datetime.combine(days[0], datetime.min.time(), NY)
+        end = datetime.combine(days[-1] + timedelta(days=1), datetime.min.time(), NY)
+        df, _ = bars(data, sym, TimeFrame(5, TimeFrameUnit.Minute), start, end)
+        done += 1
+        if done % 50 == 0:
+            print(f"  أسهم: {done}", flush=True)
+        if df.empty:
+            continue
+        df = df.xs(sym, level="symbol")
+        local = df.index.tz_convert(NY)
+        for day in days:
+            today = df[local.date == day]
+            if len(today) < 10:
                 continue
-            df = df.xs(sym, level="symbol")
-            local = df.index.tz_convert(NY)
-            for day in days:
-                today = df[local.date == day]
-                if len(today) < 10:
-                    continue
-                t = run_backtest({sym: today}, S)
-                if t.empty:
-                    continue
-                rows_all.append(t)
-                hist = df[(local.date < day) & (local.date >= day - timedelta(days=60))]
-                best, _ = gate(hist, sym, S) if len(hist) > 300 else (None, 0)
-                if best:
-                    from dataclasses import replace
-                    tg = run_backtest({sym: today}, replace(S, orb_target_mult=best[0], pullback_rr=best[1]))
-                    if not tg.empty:
-                        rows_gated.append(tg)
-        results[label] = (pd.concat(rows_all) if rows_all else pd.DataFrame(),
-                          pd.concat(rows_gated) if rows_gated else pd.DataFrame())
-        print(f"{label}: {sum(len(x) for x in rows_all)} صفقة", flush=True)
+            for name, st in VARIANTS.items():
+                t = run_backtest({sym: today}, st, ctx_fn=ctx_fn)
+                if not t.empty:
+                    t["shares"] = shares.get(sym)
+                    results[name].append(t)
+    results = {k: (pd.concat(v) if v else pd.DataFrame()) for k, v in results.items()}
     write_report(results, feed, len(cands))
 
 
@@ -155,26 +180,34 @@ def stats(t: pd.DataFrame) -> str:
 
 def write_report(results, feed, n):
     L = [f"# تقرير الباك تست الحقيقي — {datetime.now(NY):%Y-%m-%d}",
-         "", f"آخر {DAYS} يوم · مصدر البيانات: **{feed.upper()}** · مرشحين بعد الفلاتر: {n}",
-         "", "التكاليف محسوبة: انزلاق 0.15% دخول وخروج + 0.3% على الوقف، أمر دخول محدد، ونقل الوقف للتعادل عند 1R.", ""]
-    all_trades = []
-    for label, (t_all, t_g) in results.items():
-        L += [f"## {label}", "", "| | صفقات | نسبة الربح | متوسط | المجموع | أكبر نزول |", "|---|---|---|---|---|---|",
-              "| كل الإشارات " + stats(t_all), "| بعد فلتر StockEdge " + stats(t_g), ""]
-        for name, g in (t_all.groupby("setup") if not t_all.empty else []):
-            L.append(f"- {name}: " + stats(g).replace("|", " ").strip())
-        if not t_all.empty:
-            all_trades.append(t_all.assign(group=label))
+         "", f"آخر {DAYS} يوم · مصدر البيانات: **{feed.upper()}** · أيام مرشحة: {n}",
+         "", "التكاليف محسوبة: انزلاق 0.15% دخول وخروج + 0.3% على الوقف، أمر دخول محدد، ونقل الوقف للتعادل عند 1R.",
+         "", "| النسخة | صفقات | نسبة الربح | متوسط | المجموع | أكبر نزول |", "|---|---|---|---|---|---|"]
+    frames = []
+    for name, t in results.items():
+        L.append(f"| {name} " + stats(t))
+        if not t.empty:
+            frames.append(t.assign(variant=name))
+    L.append("")
+    for name, t in results.items():
+        if t.empty:
+            continue
+        L.append(f"**{name}** حسب الإعداد وحسب الـ Float:")
+        for setup, g in t.groupby("setup"):
+            L.append(f"- {setup}: " + stats(g).replace("|", " ").strip())
+        small = t[t["shares"].fillna(1e12) < S.max_float]
+        L.append(f"- أسهم < 20 مليون فقط: " + stats(small).replace("|", " ").strip())
         L.append("")
-    best = max((t for t, _ in results.values() if not t.empty), key=len, default=pd.DataFrame())
+    best_name, best = max(((k, v) for k, v in results.items() if not v.empty), key=lambda kv: kv[1]["R"].mean(),
+                          default=(None, pd.DataFrame()))
     verdict = "ما فيه صفقات كافية للحكم." if len(best) < 30 else (
-        "✅ متوسط موجب بعد التكاليف — الفكرة تستاهل نكمل التجربة." if best["R"].mean() > 0.05 else
-        "⚠️ قريب من الصفر — لازم تعديل قبل الفلوس الحقيقية." if best["R"].mean() > -0.05 else
-        "❌ خسرانة بعد التكاليف — لازم نغيّر الاستراتيجية.")
+        f"✅ أفضل نسخة ({best_name}) متوسطها موجب بعد التكاليف." if best["R"].mean() > 0.05 else
+        f"⚠️ أفضل نسخة ({best_name}) قريبة من الصفر — نحتاج فلتر ذكي (التدريب)." if best["R"].mean() > -0.05 else
+        "❌ كل النسخ خسرانة بعد التكاليف — نحتاج فلتر ذكي أو استراتيجية مختلفة.")
     L += ["## الحكم", "", verdict, ""]
     open("backtest_report.md", "w", encoding="utf-8").write("\n".join(L))
-    if all_trades:
-        pd.concat(all_trades).round(4).to_csv("backtest_trades.csv", index=False, encoding="utf-8-sig")
+    if frames:
+        pd.concat(frames).round(5).to_csv("ml_dataset.csv", index=False, encoding="utf-8-sig")
     print("\n".join(L))
 
 
