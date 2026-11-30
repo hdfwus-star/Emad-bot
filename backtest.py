@@ -14,7 +14,7 @@ from datetime import datetime
 
 import pandas as pd
 
-from strategy import Settings, check_signal, features
+from strategy import Settings, check_signal, features, trail_line
 
 S = Settings()
 
@@ -22,7 +22,6 @@ S = Settings()
 SLIP = 0.0015        # 0.15% انزلاق بكل اتجاه (دخول وخروج)
 STOP_SLIP = 0.003    # الوقف ينفذ أسوأ: 0.3% إضافية (أمر الوقف يصير أمر سوق)
 LIMIT_PCT = 0.003    # أمر الدخول محدد السعر: أعلى من الإشارة بـ 0.3% كحد أقصى
-BREAKEVEN_R = 1.0    # إذا وصل الربح 1R ننقل الوقف لسعر الدخول
 
 
 def simulate_day(symbol: str, day: pd.DataFrame, s: Settings = S, costs: bool = True, ctx_fn=None) -> list:
@@ -43,21 +42,23 @@ def simulate_day(symbol: str, day: pd.DataFrame, s: Settings = S, costs: bool = 
         trades.append({**pos, "exit": round(px, 4), "how": how})
         pos = None
 
-    def manage(bar):
+    def manage(bar, upto):
         if bar["low"] <= pos["stop"]:
             close_pos(min(pos["stop"], float(bar["open"])), "وقف" if pos["stop"] < pos["entry"] else "تعادل", sslip)
         elif bar["high"] >= pos["target"]:
             close_pos(pos["target"], "هدف")
-        elif BREAKEVEN_R and bar["high"] >= pos["entry"] + BREAKEVEN_R * pos["risk"]:
+        elif s.exit_mode in ("vwap", "ema9") and float(bar["close"]) < trail_line(upto, s.exit_mode):
+            close_pos(float(bar["close"]), "كسر الخط المتحرك")  # الزخم انتهى
+        elif s.breakeven_r and bar["high"] >= pos["entry"] + s.breakeven_r * pos["risk"]:
             pos["stop"] = max(pos["stop"], pos["entry"])
 
-    for i in range(4, len(day)):
+    for i in range(2, len(day)):
         bar = day.iloc[i]
         if pos:
             if ny_t[i] >= s.flatten_at:
                 close_pos(float(bar["open"]), "إغلاق")
             else:
-                manage(bar)
+                manage(bar, day.iloc[:i + 1])
             continue
         if ny_t[i] >= s.flatten_at:
             break
@@ -80,7 +81,7 @@ def simulate_day(symbol: str, day: pd.DataFrame, s: Settings = S, costs: bool = 
         if ctx_fn is not None:  # نسجل وصف لحظة الدخول عشان التدريب
             pos.update({f"f_{k}": v for k, v in features(day.iloc[:i], sig, ctx_fn(symbol, day.index[i - 1])).items()})
         orb_taken |= sig.setup == "ORB"
-        manage(bar)  # الشمعة نفسها ممكن تضرب الوقف/الهدف
+        manage(bar, day.iloc[:i + 1])  # الشمعة نفسها ممكن تضرب الوقف/الهدف
     if pos:
         close_pos(float(day["close"].iloc[-1]), "إغلاق")
     return trades

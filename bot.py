@@ -44,7 +44,8 @@ from collections import Counter
 
 import numpy as np
 
-from strategy import Settings, check_signal, features, position_size, screen_reason
+from strategy import (Settings, apply_params, check_signal, features, position_size, trail_line,
+                      screen_reason)
 
 # ====================== الإعدادات ======================
 PAPER = os.environ.get("LIVE", "") != "YES"  # تجريبي دائماً إلا إذا كتبت LIVE=YES بنفسك
@@ -56,7 +57,6 @@ VIX_JUMP_MAX = 0.30          # إذا قفز VIX أكثر من 30% عن أمس -
 MAX_TRADES_PER_DAY = 3
 LIMIT_PCT = 0.003            # أمر الشراء محدد: ما يدفع أكثر من 0.3% فوق سعر الإشارة
 ENTRY_TIMEOUT_MIN = 10       # إذا ما تنفذ أمر الشراء خلال 10 دقايق يتلغى (السعر هرب)
-BREAKEVEN_R = 1.0            # إذا وصل الربح 1R ينتقل الوقف لسعر الدخول
 GATE_DAYS = 60               # كم يوم باك تست على كل سهم قبل السماح فيه
 LIMITS = {                   # مدير المخاطر: آخر بوابة قبل الوسيط
     "max_trades_per_day": MAX_TRADES_PER_DAY,
@@ -85,7 +85,7 @@ screener = ScreenerClient(KEY, SECRET)
 S = Settings()
 try:  # أفضل نسخة من الاستراتيجية حسب آخر تدريب (ml.py)
     _choice = json.loads((BASE / "strategy_choice.json").read_text(encoding="utf-8"))
-    S = replace(S, **_choice.get("params", {}))
+    S = apply_params(S, _choice.get("params", {}))
 except Exception:
     _choice = {"variant": "سرحان الأصلي"}
 try:  # النموذج المدرب — موجود بس إذا نجح في الاختبار على أيام ما شافها
@@ -350,7 +350,9 @@ def manage_orders():
                 (now - o.created_at.astimezone(NY)).total_seconds() > ENTRY_TIMEOUT_MIN * 60:
             trading.cancel_order_by_id(o.id)
             log.info("⌛ ألغيت أمر %s — ما تنفذ خلال %d دقايق", o.symbol, ENTRY_TIMEOUT_MIN)
-    if not BREAKEVEN_R:
+    if S.exit_mode in ("vwap", "ema9"):
+        exit_below_vwap()
+    if not S.breakeven_r:
         return
     stops = {}
     for o in orders:
@@ -363,7 +365,7 @@ def manage_orders():
             continue
         entry, price, stop = float(p.avg_entry_price), float(p.current_price), float(leg.stop_price)
         risk = entry - stop
-        if risk > 0 and price >= entry + BREAKEVEN_R * risk:
+        if risk > 0 and price >= entry + S.breakeven_r * risk:
             new_stop = round(entry * 1.001, 2)  # فوق الدخول بشوي يغطي العمولة
             try:
                 trading.replace_order_by_id(leg.id, ReplaceOrderRequest(stop_price=new_stop))
@@ -371,6 +373,26 @@ def manage_orders():
                 notify(f"🛡️ {p.symbol}: الربح وصل 1R — الوقف صار على سعر الدخول")
             except Exception as e:
                 log.warning("ما قدرت أنقل وقف %s: %s", p.symbol, e)
+
+
+_vwap_checked: dict = {}
+
+
+def exit_below_vwap():
+    """خروج بالزخم: إذا قفلت شمعة 5 دقايق تحت VWAP نبيع (نخلي الرابح يمشي لين ينكسر الزخم)."""
+    for p in trading.get_all_positions():
+        bars = today_bars(p.symbol)
+        if bars.empty or _vwap_checked.get(p.symbol) == bars.index[-1]:
+            continue
+        _vwap_checked[p.symbol] = bars.index[-1]
+        if float(bars["close"].iloc[-1]) < trail_line(bars, S.exit_mode):
+            try:
+                trading.close_position(p.symbol)  # يلغي الوقف والهدف ويبيع
+                pnl = float(p.unrealized_pl or 0)
+                log.info("📉 %s كسر الخط المتحرك (%s) — بعت (%+.2f$)", p.symbol, S.exit_mode, pnl)
+                notify(f"📉 بيع {p.symbol}: انتهى الزخم ({pnl:+.2f}$)")
+            except Exception as e:
+                log.warning("ما قدرت أبيع %s: %s", p.symbol, e)
 
 
 def in_active_time(now) -> bool:

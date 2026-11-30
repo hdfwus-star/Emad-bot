@@ -35,10 +35,24 @@ class Settings:
     use_orb: bool = True               # إعداد اختراق نطاق الافتتاح
     use_pullback: bool = True          # إعداد الارتداد من VWAP
     atr_stop_mult: float = 0.0         # >0: الوقف = الدخول - (هذا × متوسط مدى الشمعة ATR) — أوسع للأسهم السريعة
+    orb_minutes: int = 15              # نطاق الافتتاح: 15 دقيقة (سرحان) أو 5 دقايق (أول شمعة)
+    orb_stop: str = "half"             # "half" = نص النطاق (سرحان) · "low" = قاع النطاق
+    exit_mode: str = "target"          # "target" هدف ثابت · "vwap" نطلع إذا قفل تحت VWAP · "ema9" وقف متحرك أسرع (متوسط 9 شمعات)
+    breakeven_r: float = 1.0           # ننقل الوقف للدخول عند هالربح (0 = لا)
     # الأوقات بتوقيت نيويورك (البوت يحوّل تلقائياً، ما يهمك فرق التوقيت الصيفي)
     open_window: tuple = (time(9, 45), time(10, 30))
     close_window: tuple = (time(15, 0), time(15, 50))
     flatten_at: time = time(15, 55)    # يقفل كل شي قبل الإغلاق، ما نبيّت صفقات
+
+
+def apply_params(base: "Settings", params: dict) -> "Settings":
+    """يطبق تعديلات نسخة (من JSON) على الإعدادات. الأوقات تنكتب "09:35"."""
+    from dataclasses import replace
+    p = dict(params)
+    for k in ("open_window", "close_window"):
+        if k in p and isinstance(p[k][0], str):
+            p[k] = tuple(time.fromisoformat(x) for x in p[k])
+    return replace(base, **p)
 
 
 @dataclass
@@ -64,6 +78,13 @@ def add_vwap(bars: pd.DataFrame) -> pd.DataFrame:
     return df
 
 
+def trail_line(bars: pd.DataFrame, mode: str) -> float:
+    """خط الخروج المتحرك: VWAP أو متوسط 9 شمعات (EMA9)."""
+    if mode == "ema9":
+        return float(bars["close"].ewm(span=9, adjust=False).mean().iloc[-1])
+    return float(add_vwap(bars)["vwap"].iloc[-1])
+
+
 def atr(bars: pd.DataFrame, n: int = 14) -> float:
     """متوسط مدى الشمعة (Average True Range) — يقيس سرعة حركة السهم."""
     h, l, c = bars["high"], bars["low"], bars["close"]
@@ -71,11 +92,12 @@ def atr(bars: pd.DataFrame, n: int = 14) -> float:
     return float(tr.tail(n).mean())
 
 
-def opening_range(bars: pd.DataFrame) -> Optional[tuple]:
-    """أعلى وأقل سعر في أول 15 دقيقة (9:30 - 9:45)."""
+def opening_range(bars: pd.DataFrame, minutes: int = 15) -> Optional[tuple]:
+    """أعلى وأقل سعر في أول N دقيقة من الجلسة."""
     t = bars.index.tz_convert("America/New_York").time
-    first = bars[(t >= time(9, 30)) & (t < time(9, 45))]
-    if len(first) < 3:
+    end = (pd.Timestamp("2000-01-01 09:30") + pd.Timedelta(minutes=minutes)).time()
+    first = bars[(t >= time(9, 30)) & (t < end)]
+    if len(first) < max(1, minutes // 5):
         return None
     return float(first["high"].max()), float(first["low"].min())
 
@@ -135,7 +157,7 @@ def check_signal(symbol: str, bars: pd.DataFrame, s: Settings,
     يفحص آخر شمعة مقفلة فقط. الدخول يكون مع افتتاح الشمعة اللي بعدها
     (نستخدم إغلاق الشمعة كتقدير لسعر الدخول).
     """
-    if len(bars) < 4:
+    if len(bars) < 2:
         return None
     df = add_vwap(bars)
     last = df.iloc[-1]
@@ -157,18 +179,20 @@ def check_signal(symbol: str, bars: pd.DataFrame, s: Settings,
     a = atr(df) if s.atr_stop_mult > 0 else 0.0
 
     # --- الإعداد الأول: اختراق نطاق الافتتاح ---
-    orng = opening_range(df) if s.use_orb else None
+    orng = opening_range(df, s.orb_minutes) if s.use_orb else None
     if orng and not orb_already_taken:
         hi, lo = orng
         width = hi - lo
         first_close_above = close > hi and float(prev["close"]) <= hi
         if width > 0 and first_close_above:
-            stop = hi - width / 2
+            stop = (hi - width / 2) if s.orb_stop == "half" else lo
             if a:
                 stop = min(stop, close - s.atr_stop_mult * a)
             sig = Signal(symbol, "ORB", entry=close,
                          stop=round(stop, 2),
                          target=round(close + width * s.orb_target_mult, 2), bar_time=ts)
+            if s.exit_mode in ("vwap", "ema9"):  # هدف بعيد جداً — الخروج يصير بقفلة تحت VWAP
+                sig.target = round(close + 20 * sig.risk_per_share, 2)
             if _risk_ok(sig, s):
                 return sig
 
@@ -183,7 +207,7 @@ def check_signal(symbol: str, bars: pd.DataFrame, s: Settings,
         risk = close - stop
         if risk > 0:
             sig = Signal(symbol, "VWAP_PULLBACK", entry=close, stop=stop,
-                         target=round(close + s.pullback_rr * risk, 2), bar_time=ts)
+                         target=round(close + (20 if s.exit_mode in ("vwap", "ema9") else s.pullback_rr) * risk, 2), bar_time=ts)
             if _risk_ok(sig, s):
                 return sig
     return None

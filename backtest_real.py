@@ -22,7 +22,7 @@ import pandas as pd
 from dataclasses import replace
 
 from backtest import run_backtest
-from strategy import Settings
+from strategy import Settings, apply_params
 
 NY = ZoneInfo("America/New_York")
 DAYS = int(os.environ.get("BT_DAYS", "180"))
@@ -104,11 +104,23 @@ def float_ok(cands):
     return cands[cands["symbol"].map(keep)]
 
 
-VARIANTS = {
-    "سرحان الأصلي": S,
-    "وقف أوسع (ATR×1.5)": replace(S, atr_stop_mult=1.5),
-    "اختراق فقط + وقف أوسع": replace(S, use_pullback=False, atr_stop_mult=1.5),
+# نسخ الاستراتيجية اللي نقارنها — التعديلات مبنية على نتائج أول باك تست:
+# التعادل يضر، الوقف القريب يضر، والهدف الثابت يقص الرابحين
+VARIANT_PARAMS = {
+    "سرحان الأصلي": {},
+    "وقف أوسع (ATR×1.5)": {"atr_stop_mult": 1.5},
+    "وقف أوسع بدون تعادل": {"atr_stop_mult": 1.5, "breakeven_r": 0},
+    "اختراق فقط + وقف أوسع": {"use_pullback": False, "atr_stop_mult": 1.5},
+    "اختراق 15د + خروج VWAP": {"use_pullback": False, "orb_stop": "low", "exit_mode": "vwap",
+                               "breakeven_r": 0, "max_vwap_extension": 0.05},
+    "اختراق 5د + خروج VWAP": {"use_pullback": False, "orb_minutes": 5, "orb_stop": "low",
+                              "exit_mode": "vwap", "breakeven_r": 0, "max_vwap_extension": 0.05,
+                              "open_window": ["09:35", "10:30"]},
+    "اختراق 5د + وقف متحرك EMA9": {"use_pullback": False, "orb_minutes": 5, "orb_stop": "low",
+                                   "exit_mode": "ema9", "breakeven_r": 0, "max_vwap_extension": 0.05,
+                                   "open_window": ["09:35", "10:30"]},
 }
+VARIANTS = {k: apply_params(S, v) for k, v in VARIANT_PARAMS.items()}
 
 
 def spy_changes(data, start, end):

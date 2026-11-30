@@ -25,11 +25,8 @@ from sklearn.model_selection import TimeSeriesSplit
 from sklearn.pipeline import make_pipeline
 from sklearn.preprocessing import StandardScaler
 
-VARIANT_PARAMS = {
-    "سرحان الأصلي": {},
-    "وقف أوسع (ATR×1.5)": {"atr_stop_mult": 1.5},
-    "اختراق فقط + وقف أوسع": {"use_pullback": False, "atr_stop_mult": 1.5},
-}
+from backtest_real import VARIANT_PARAMS
+
 NAMES = {
     "f_setup_orb": "نوع الإعداد", "f_minute": "وقت الدخول", "f_vwap_dist": "البعد عن VWAP",
     "f_orb_width": "عرض نطاق الافتتاح", "f_risk_pct": "مسافة الوقف", "f_reward_risk": "الهدف ÷ المخاطرة",
@@ -106,7 +103,8 @@ def run(path="ml_dataset.csv"):
     for variant, g in df.groupby("variant"):
         ev = evaluate(g.sort_values("date"), feats)
         bt = ev["base_test"]
-        if base_best is None or (not np.isnan(bt) and bt > base_best[0]):
+        enough = len(g) >= 40 and ev["test_n"] >= 12  # ما نختار نسخة على كم صفقة محظوظة
+        if enough and not np.isnan(bt) and (base_best is None or bt > base_best[0]):
             base_best = (bt, variant)
         if not ev["models"]:
             L.append(f"| {variant} | {ev['test_n']} | {bt:+.2f}R | — بيانات قليلة | | | | |")
