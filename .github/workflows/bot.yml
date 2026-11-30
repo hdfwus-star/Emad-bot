@@ -1,0 +1,49 @@
+name: trading-bot
+# أوقات GitHub بتوقيت UTC. كل فترة لها تشغيلتين (صيفي وشتوي) والبوت يختار الصحيحة لحاله.
+on:
+  schedule:
+    - cron: "5 13 * * 1-5"    # فترة الافتتاح
+    - cron: "5 14 * * 1-5"
+    - cron: "35 18 * * 1-5"   # فترة الإغلاق
+    - cron: "35 19 * * 1-5"
+  workflow_dispatch: {}        # زر تشغيل يدوي للتجربة
+
+permissions:
+  contents: write
+
+concurrency:
+  group: bot
+  cancel-in-progress: false
+
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 200
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+      - run: pip install -r requirements.txt
+      - name: Run bot
+        env:
+          ALPACA_KEY: ${{ secrets.ALPACA_KEY }}
+          ALPACA_SECRET: ${{ secrets.ALPACA_SECRET }}
+          SEC_USER_AGENT: ${{ secrets.SEC_USER_AGENT }}
+          FMP_KEY: ${{ secrets.FMP_KEY }}
+        run: |
+          if [ "${{ github.event.schedule }}" = "5 13 * * 1-5" ] || [ "${{ github.event.schedule }}" = "5 14 * * 1-5" ]; then
+            export START_WINDOW="08:50-09:40"; export RUN_UNTIL="10:35"
+          elif [ -n "${{ github.event.schedule }}" ]; then
+            export START_WINDOW="14:20-15:00"
+          fi
+          python bot.py
+      - name: Save results
+        if: always()
+        run: |
+          git config user.name "trading-bot"
+          git config user.email "bot@users.noreply.github.com"
+          git add -f bot.log trades.csv daily.csv candidates.csv 2>/dev/null || true
+          git commit -m "نتائج $(date -u +%F' '%H:%M)" || echo "nothing new"
+          git pull --rebase && git push
