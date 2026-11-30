@@ -1,0 +1,41 @@
+name: weekly-report
+# كل سبت الساعة 9 الصبح بتوقيت السعودية (6 UTC) + زر تشغيل يدوي
+on:
+  schedule:
+    - cron: "7 6 * * 6"
+  workflow_dispatch:
+    inputs:
+      days:
+        description: "كم يوم"
+        default: "7"
+permissions:
+  contents: write
+concurrency:
+  group: bot
+  cancel-in-progress: false
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+      - run: pip install -r requirements.txt
+      - name: Report
+        env:
+          ALPACA_KEY: ${{ secrets.ALPACA_KEY }}
+          ALPACA_SECRET: ${{ secrets.ALPACA_SECRET }}
+          TELEGRAM_TOKEN: ${{ secrets.TELEGRAM_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+        run: python report.py ${{ github.event.inputs.days || '7' }}
+      - name: Save
+        if: always()
+        run: |
+          git config user.name "trading-bot"
+          git config user.email "bot@users.noreply.github.com"
+          git add -f weekly_report.md 2>/dev/null || true
+          git commit -m "التقرير الأسبوعي $(date -u +%F)" || echo "nothing new"
+          git pull --rebase && git push

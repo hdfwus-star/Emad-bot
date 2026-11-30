@@ -18,7 +18,7 @@ concurrency:
 jobs:
   run:
     runs-on: ubuntu-latest
-    timeout-minutes: 200
+    timeout-minutes: 345
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -32,9 +32,11 @@ jobs:
           ALPACA_SECRET: ${{ secrets.ALPACA_SECRET }}
           SEC_USER_AGENT: ${{ secrets.SEC_USER_AGENT }}
           FMP_KEY: ${{ secrets.FMP_KEY }}
+          TELEGRAM_TOKEN: ${{ secrets.TELEGRAM_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
         run: |
           if [ "${{ github.event.schedule }}" = "5 13 * * 1-5" ] || [ "${{ github.event.schedule }}" = "5 14 * * 1-5" ]; then
-            export START_WINDOW="08:50-09:40"; export RUN_UNTIL="10:35"
+            export START_WINDOW="08:50-09:40"; export RUN_UNTIL="14:15"
           elif [ -n "${{ github.event.schedule }}" ]; then
             export START_WINDOW="14:20-15:00"
           fi
@@ -44,6 +46,6 @@ jobs:
         run: |
           git config user.name "trading-bot"
           git config user.email "bot@users.noreply.github.com"
-          git add -f bot.log trades.csv daily.csv halal_cache.json 2>/dev/null || true
+          git add -f bot.log trades.csv daily.csv halal_cache.json rejections.csv 2>/dev/null || true
           git commit -m "نتائج $(date -u +%F' '%H:%M)" || echo "nothing new"
           git pull --rebase && git push

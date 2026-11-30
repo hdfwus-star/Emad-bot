@@ -18,7 +18,7 @@ import csv
 import logging
 import os
 import time as pytime
-from datetime import datetime, timedelta
+from datetime import datetime, time, timedelta
 from pathlib import Path
 from zoneinfo import ZoneInfo
 
@@ -29,16 +29,20 @@ from alpaca.data.historical.screener import ScreenerClient
 from alpaca.data.requests import MarketMoversRequest, MostActivesRequest, StockBarsRequest
 from alpaca.data.timeframe import TimeFrame, TimeFrameUnit
 from alpaca.trading.client import TradingClient
-from alpaca.trading.enums import OrderClass, OrderSide, TimeInForce
-from alpaca.trading.requests import MarketOrderRequest, StopLossRequest, TakeProfitRequest
+from alpaca.trading.enums import OrderClass, OrderSide, OrderType, QueryOrderStatus, TimeInForce
+from alpaca.trading.requests import (GetOrdersRequest, LimitOrderRequest, ReplaceOrderRequest,
+                                     StopLossRequest, TakeProfitRequest)
 
 from dataclasses import replace
 
 from backtest import gate
 from scanner import scan
 from halal import is_halal
+from notify import notify
 from guards import monte_carlo, risk_check, sec_red_flags, sec_shares_outstanding
-from strategy import Settings, check_signal, passes_screen, position_size
+from collections import Counter
+
+from strategy import Settings, check_signal, position_size, screen_reason
 
 # ====================== الإعدادات ======================
 PAPER = os.environ.get("LIVE", "") != "YES"  # تجريبي دائماً إلا إذا كتبت LIVE=YES بنفسك
@@ -48,6 +52,9 @@ RISK_PER_TRADE = 0.01        # 1% من المحفظة بكل صفقة (سرحا�
 VIX_MAX = 30                 # فوق 30 = السوق خايف -> لا تداول (من فيديو الانتخابات)
 VIX_JUMP_MAX = 0.30          # إذا قفز VIX أكثر من 30% عن أمس -> لا تداول
 MAX_TRADES_PER_DAY = 3
+LIMIT_PCT = 0.003            # أمر الشراء محدد: ما يدفع أكثر من 0.3% فوق سعر الإشارة
+ENTRY_TIMEOUT_MIN = 10       # إذا ما تنفذ أمر الشراء خلال 10 دقايق يتلغى (السعر هرب)
+BREAKEVEN_R = 1.0            # إذا وصل الربح 1R ينتقل الوقف لسعر الدخول
 GATE_DAYS = 60               # كم يوم باك تست على كل سهم قبل السماح فيه
 LIMITS = {                   # مدير المخاطر: آخر بوابة قبل الوسيط
     "max_trades_per_day": MAX_TRADES_PER_DAY,
@@ -152,8 +159,18 @@ def days_to_earnings(symbol: str):
     return None
 
 
+_daily_cache: dict = {}
+
+
 def daily_context(symbol: str):
-    """يرجع (متوسط 200 يوم، متوسط حجم 20 يوم، إغلاق أمس)."""
+    """يرجع (متوسط 200 يوم، متوسط حجم 20 يوم، إغلاق أمس) — مرة وحدة لكل سهم باليوم."""
+    if symbol in _daily_cache:
+        return _daily_cache[symbol]
+    _daily_cache[symbol] = _daily_context(symbol)
+    return _daily_cache[symbol]
+
+
+def _daily_context(symbol: str):
     end = datetime.now(NY)
     req = StockBarsRequest(symbol_or_symbols=symbol, timeframe=TimeFrame.Day,
                            start=end - timedelta(days=300), end=end - timedelta(days=1))
@@ -189,6 +206,9 @@ def symbol_settings(symbol: str):
     return result
 
 
+REJECTS: Counter = Counter()   # ليش انرفضت الأسهم اليوم — يكشف أي شرط يخنق البوت
+
+
 def build_watchlist() -> list:
     # 1) الماسح: فجوات اليوم من كل السوق + الأخبار
     try:
@@ -216,16 +236,21 @@ def build_watchlist() -> list:
         rvol = relative_volume(sym, float(bars["volume"].sum()), avg_vol)
         change = (price - prev_close) / prev_close if prev_close else 0
         fl = get_float(sym)
-        if not passes_screen(fl, rvol, price, S, change, sma200, days_to_earnings(sym)):
+        why = screen_reason(fl, rvol, price, S, change, sma200, days_to_earnings(sym))
+        if why:
+            REJECTS[why] += 1
             continue
         shares = sec_shares_outstanding(sym) or fl
         if not is_halal(sym, price, shares, log):
+            REJECTS["غير متوافق شرعياً"] += 1
             continue
         flags = sec_red_flags(sym)
         if flags:
+            REJECTS["إفصاح خطير في SEC"] += 1
             log.info("🚫 %s مرفوض من إفصاحات SEC: %s", sym, " | ".join(flags))
             continue
         if symbol_settings(sym) is None:
+            REJECTS["الباك تست سالب"] += 1
             continue
         picked.append((rvol, sym))
         log.info("✅ %s  سعر=%.2f  RVOL=%.1f  Float=%.1fM", sym, price, rvol, fl / 1e6)
@@ -260,9 +285,10 @@ def journal(row: dict, name: str):
 
 
 def place(sig, qty):
-    order = MarketOrderRequest(
+    limit = round(sig.entry * (1 + LIMIT_PCT), 2)
+    order = LimitOrderRequest(
         symbol=sig.symbol, qty=qty, side=OrderSide.BUY, time_in_force=TimeInForce.DAY,
-        order_class=OrderClass.BRACKET,
+        limit_price=limit, order_class=OrderClass.BRACKET,
         take_profit=TakeProfitRequest(limit_price=sig.target),
         stop_loss=StopLossRequest(stop_price=sig.stop),
     )
@@ -270,8 +296,58 @@ def place(sig, qty):
     journal({"التاريخ": datetime.now(NY).strftime("%Y-%m-%d %H:%M"), "السهم": sig.symbol,
              "الإعداد": sig.setup, "الكمية": qty, "الدخول": sig.entry, "الوقف": sig.stop,
              "الهدف": sig.target, "order_id": str(o.id)}, "trades.csv")
-    log.info("🟢 شراء %s ×%d [%s] دخول≈%.2f وقف=%.2f هدف=%.2f",
-             sig.symbol, qty, sig.setup, sig.entry, sig.stop, sig.target)
+    log.info("🟢 أمر شراء %s ×%d [%s] حد أعلى=%.2f وقف=%.2f هدف=%.2f",
+             sig.symbol, qty, sig.setup, limit, sig.stop, sig.target)
+    notify(f"🟢 شراء {sig.symbol} ×{qty} ({sig.setup})\nدخول ≤ {limit:.2f} · وقف {sig.stop:.2f} · هدف {sig.target:.2f}")
+
+
+def manage_orders():
+    """
+    كل دورة:
+      1) يلغي أوامر الشراء اللي ما تنفذت خلال 10 دقايق
+      2) ينقل الوقف لسعر الدخول إذا الربح وصل 1R (بدون ذاكرة: R = الدخول - الوقف الحالي)
+    """
+    try:
+        orders = trading.get_orders(GetOrdersRequest(status=QueryOrderStatus.OPEN, nested=True))
+    except Exception as e:
+        log.warning("ما قدرت أقرأ الأوامر: %s", e)
+        return
+    now = datetime.now(NY)
+    for o in orders:
+        if o.side == OrderSide.BUY and float(o.filled_qty or 0) == 0 and o.created_at and \
+                (now - o.created_at.astimezone(NY)).total_seconds() > ENTRY_TIMEOUT_MIN * 60:
+            trading.cancel_order_by_id(o.id)
+            log.info("⌛ ألغيت أمر %s — ما تنفذ خلال %d دقايق", o.symbol, ENTRY_TIMEOUT_MIN)
+    if not BREAKEVEN_R:
+        return
+    stops = {}
+    for o in orders:
+        for leg in [o] + list(o.legs or []):
+            if leg.side == OrderSide.SELL and leg.order_type == OrderType.STOP and leg.stop_price:
+                stops[leg.symbol] = leg
+    for p in trading.get_all_positions():
+        leg = stops.get(p.symbol)
+        if not leg:
+            continue
+        entry, price, stop = float(p.avg_entry_price), float(p.current_price), float(leg.stop_price)
+        risk = entry - stop
+        if risk > 0 and price >= entry + BREAKEVEN_R * risk:
+            new_stop = round(entry * 1.001, 2)  # فوق الدخول بشوي يغطي العمولة
+            try:
+                trading.replace_order_by_id(leg.id, ReplaceOrderRequest(stop_price=new_stop))
+                log.info("🛡️ %s وصل %.1fR — نقلت الوقف لـ %.2f (تعادل)", p.symbol, (price - entry) / risk, new_stop)
+                notify(f"🛡️ {p.symbol}: الربح وصل 1R — الوقف صار على سعر الدخول")
+            except Exception as e:
+                log.warning("ما قدرت أنقل وقف %s: %s", p.symbol, e)
+
+
+def in_active_time(now) -> bool:
+    """وقت البحث عن صفقات: من الافتتاح لين نهاية فترة الصباح، و15 دقيقة قبل فترة الإغلاق لين نهايتها."""
+    t = now.time()
+    a1, b1 = S.open_window
+    a2, b2 = S.close_window
+    pre = (datetime.combine(now.date(), a2) - timedelta(minutes=15)).time()
+    return time(9, 30) <= t <= b1 or pre <= t <= b2
 
 
 def daily_report(start_equity: float, trades_today: int):
@@ -284,6 +360,14 @@ def daily_report(start_equity: float, trades_today: int):
              "رصيد النهاية": round(end_equity, 2), "الربح/الخسارة $": round(pnl, 2),
              "النسبة %": round(pnl / start_equity * 100, 2), "عدد الصفقات": trades_today}, "daily.csv")
     log.info("📊 تقرير اليوم: %+.2f$ (%+.2f%%) من %d صفقات", pnl, pnl / start_equity * 100, trades_today)
+    if REJECTS:
+        journal({"التاريخ": datetime.now(NY).strftime("%Y-%m-%d"),
+                 **{k: REJECTS.get(k, 0) for k in ("Float غير معروف", "Float كبير", "السعر خارج النطاق",
+                    "حجم التداول ضعيف", "اليوم أحمر", "تحت متوسط 200 يوم", "أرباح خلال 3 أيام",
+                    "غير متوافق شرعياً", "إفصاح خطير في SEC", "الباك تست سالب")}}, "rejections.csv")
+        log.info("🔍 أسباب الرفض اليوم: %s", dict(REJECTS.most_common()))
+    notify(f"📊 تقرير اليوم: {pnl:+.2f}$ ({pnl / start_equity * 100:+.2f}%) · صفقات اليوم: {trades_today}\n"
+           f"الرصيد: {end_equity:,.2f}$")
 
 
 def run():
@@ -326,7 +410,13 @@ def run():
         if pnl <= -DAILY_LOSS_LIMIT:
             trading.close_all_positions(cancel_orders=True)
             log.warning("🛑 وصلنا حد الخسارة اليومي (%.1f%%). وقف لين بكرة.", pnl * 100)
+            notify(f"🛑 حد الخسارة اليومي ({pnl * 100:.1f}%) — قفلت كل شي ووقفت لين بكرة")
             break
+
+        manage_orders()
+        if not in_active_time(now):
+            pytime.sleep(60)  # حارس الظهر: يراقب الخسارة والوقف بس، بدون صفقات جديدة
+            continue
 
         if last_scan is None or (now - last_scan).seconds > 900:
             if market_is_scared():

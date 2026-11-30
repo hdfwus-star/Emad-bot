@@ -74,22 +74,29 @@ def in_window(ts: pd.Timestamp, s: Settings) -> bool:
     return any(a <= t <= b for a, b in (s.open_window, s.close_window))
 
 
-def passes_screen(float_shares: Optional[float], rvol: float, price: float, s: Settings,
+def screen_reason(float_shares: Optional[float], rvol: float, price: float, s: Settings,
                   change_pct: float = 1.0, sma200: Optional[float] = None,
-                  days_to_earnings: Optional[int] = None) -> bool:
-    """الفلتر + معايير سرحان الخمسة."""
+                  days_to_earnings: Optional[int] = None) -> str:
+    """يرجع سبب الرفض بالعربي، أو "" إذا السهم عدّى الفلتر + معايير سرحان الخمسة."""
     if float_shares is None or float_shares <= 0:
-        return False
-    if not (float_shares < s.max_float and rvol >= s.min_rvol
-            and s.min_price <= price <= s.max_price):
-        return False
-    if change_pct <= 0:                       # اليوم لازم يكون أخضر
-        return False
-    if sma200 is not None and price <= sma200:  # فوق متوسط 200 يوم
-        return False
-    if days_to_earnings is not None and 0 <= days_to_earnings <= 3:  # أرباح قريبة = ممنوع
-        return False
-    return True
+        return "Float غير معروف"
+    if float_shares >= s.max_float:
+        return "Float كبير"
+    if not (s.min_price <= price <= s.max_price):
+        return "السعر خارج النطاق"
+    if rvol < s.min_rvol:
+        return "حجم التداول ضعيف"
+    if change_pct <= 0:
+        return "اليوم أحمر"
+    if sma200 is not None and price <= sma200:
+        return "تحت متوسط 200 يوم"
+    if days_to_earnings is not None and 0 <= days_to_earnings <= 3:
+        return "أرباح خلال 3 أيام"
+    return ""
+
+
+def passes_screen(*args, **kwargs) -> bool:
+    return screen_reason(*args, **kwargs) == ""
 
 
 TARGET_VARIANTS = [(0.5, 1.0), (1.0, 2.0), (1.5, 3.0), (2.0, 4.0)]  # (هدف الاختراق، هدف الارتداد)
