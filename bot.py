@@ -47,6 +47,7 @@ RUN_UNTIL = os.environ.get("RUN_UNTIL")  # مثلاً "10:35" = يوقف الب�
 RISK_PER_TRADE = 0.01        # 1% من المحفظة بكل صفقة (سرحان يقول الحد الأقصى 2%)
 VIX_MAX = 30                 # فوق 30 = السوق خايف -> لا تداول (من فيديو الانتخابات)
 VIX_JUMP_MAX = 0.30          # إذا قفز VIX أكثر من 30% عن أمس -> لا تداول
+MAX_TRADES_PER_DAY = 3
 GATE_DAYS = 60               # كم يوم باك تست على كل سهم قبل السماح فيه
 LIMITS = {                   # مدير المخاطر: آخر بوابة قبل الوسيط
     "max_trades_per_day": MAX_TRADES_PER_DAY,
@@ -54,7 +55,6 @@ LIMITS = {                   # مدير المخاطر: آخر بوابة قبل
     "max_risk_pct": 0.02,      # سقف سرحان: 2% خسارة بالصفقة
     "blocked": set(),
 }
-MAX_TRADES_PER_DAY = 3
 DAILY_LOSS_LIMIT = 0.02      # إذا خسر 2% باليوم يوقف لين بكرة
 MAX_OPEN_POSITIONS = 2
 WATCHLIST_SIZE = 8           # كم سهم يراقب بعد الفلترة
@@ -288,6 +288,8 @@ def daily_report(start_equity: float, trades_today: int):
 
 def run():
     log.info("البوت اشتغل — %s", "حساب تجريبي" if PAPER else "⚠️ حساب حقيقي")
+    acct0 = trading.get_account()  # يتأكد إن المفاتيح شغالة
+    log.info("✅ متصل بـ Alpaca — الرصيد: %.2f$", float(acct0.equity))
     if START_WINDOW:
         a, b = START_WINDOW.split("-")
         t = datetime.now(NY).strftime("%H:%M")
@@ -298,7 +300,7 @@ def run():
     if not clock.is_open:
         wait = (clock.next_open - clock.timestamp).total_seconds()
         if wait > 3 * 3600:
-            log.info("السوق مقفل اليوم (إجازة أو عطلة). خلاص.")
+            log.info("السوق مقفل — الافتتاح الجاي بعد %.1f ساعة. خلاص لهالتشغيلة.", wait / 3600)
             return
         log.info("أنتظر الافتتاح بعد %d دقيقة…", wait // 60)
         pytime.sleep(max(wait, 0) + 5)
@@ -361,6 +363,7 @@ def run():
                     log.info("⏭️ %s: المحاكاة سلبية — تخطيت الصفقة", sym)
                     continue
             qty = position_size(float(acct.equity), float(acct.cash), sig, RISK_PER_TRADE)
+            qty = min(qty, int(float(acct.equity) * LIMITS["max_position_pct"] / sig.entry))  # سقف ربع المحفظة
             problems = risk_check(sym, qty, sig.entry, sig.stop, float(acct.equity), float(acct.cash),
                                   open_syms, trades_today, LIMITS)
             if problems:
