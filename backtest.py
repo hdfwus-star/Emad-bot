@@ -144,3 +144,45 @@ if __name__ == "__main__":
             print(f"{sym:6} ✅ مسموح — هدف الاختراق ×{best[0]} / هدف الارتداد {best[1]}R  (متوسط {avg:+.2f}R)")
         else:
             print(f"{sym:6} ⛔ ممنوع — ما له نتيجة موجبة تاريخياً")
+
+
+# ------------------------------------------------------------------ نسخة البحث
+def simulate_sip_day(symbol: str, day: pd.DataFrame, daily_atr: float, stop_atr: float = 0.10,
+                     costs: bool = True) -> list:
+    """
+    اختراق أول 5 دقايق على الأسهم النشطة (Zarattini, Barbon & Aziz 2024) — شراء فقط:
+    - إذا شمعة 9:30 خضراء: أمر شراء عند قمتها (Stop order)
+    - الوقف = الدخول - 10% من ATR اليومي (14 يوم)
+    - ما فيه هدف: نطلع عند الإغلاق أو الوقف
+    """
+    if len(day) < 3 or daily_atr <= 0:
+        return []
+    # أسهم سيولتها عالية (متوسط حجم > مليون): انزلاق أقل من الأسهم الصغيرة
+    slip = 0.0005 if costs else 0.0
+    sslip = 0.001 if costs else 0.0
+    first = day.iloc[0]
+    if float(first["close"]) <= float(first["open"]):
+        return []
+    trigger = float(first["high"])
+    ny_t = day.index.tz_convert("America/New_York").time
+    pos = None
+    for i in range(1, len(day)):
+        bar = day.iloc[i]
+        if pos is None:
+            if ny_t[i] >= pd.Timestamp("15:55").time():
+                return []
+            if float(bar["high"]) >= trigger:
+                fill = max(trigger, float(bar["open"])) * (1 + slip)
+                stop = fill - stop_atr * daily_atr
+                pos = {"symbol": symbol, "date": day.index[i].date(), "setup": "SIP_ORB5",
+                       "entry": round(fill, 4), "stop": stop, "stop0": stop, "target": None, "risk": fill - stop}
+                if float(bar["low"]) <= stop:
+                    return [{**pos, "exit": round(min(stop, float(bar["close"])) * (1 - slip - sslip), 4), "how": "وقف"}]
+            continue
+        if float(bar["low"]) <= pos["stop"]:
+            return [{**pos, "exit": round(min(pos["stop"], float(bar["open"])) * (1 - slip - sslip), 4), "how": "وقف"}]
+        if ny_t[i] >= pd.Timestamp("15:55").time():
+            return [{**pos, "exit": round(float(bar["open"]) * (1 - slip), 4), "how": "إغلاق"}]
+    if pos:
+        return [{**pos, "exit": round(float(day["close"].iloc[-1]) * (1 - slip), 4), "how": "إغلاق"}]
+    return []

@@ -103,7 +103,7 @@ def run(path="ml_dataset.csv"):
     for variant, g in df.groupby("variant"):
         ev = evaluate(g.sort_values("date"), feats)
         bt = ev["base_test"]
-        enough = len(g) >= 40 and ev["test_n"] >= 12  # ما نختار نسخة على كم صفقة محظوظة
+        enough = len(g) >= 40 and ev["test_n"] >= 12 and variant in VARIANT_PARAMS  # ما نختار نسخة على كم صفقة محظوظة
         if enough and not np.isnan(bt) and (base_best is None or bt > base_best[0]):
             base_best = (bt, variant)
         if not ev["models"]:

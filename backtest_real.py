@@ -76,6 +76,8 @@ def find_gappers(trading, data):
     c = d[(d["date"] >= cut) & (d["gap"] >= 0.04) & (d["gap"] <= 0.6)
           & (d["open"].between(S.min_price, S.max_price)) & (d["rvol"] >= S.min_rvol)]
     print(f"فجوات بالسعر والحجم: {len(c)} (المصدر: {feed})", flush=True)
+    global DAILY
+    DAILY = d
     return c, feed
 
 
@@ -121,6 +123,57 @@ VARIANT_PARAMS = {
                                    "open_window": ["09:35", "10:30"]},
 }
 VARIANTS = {k: apply_params(S, v) for k, v in VARIANT_PARAMS.items()}
+
+
+DAILY = pd.DataFrame()
+SIP_NAME = "بحث الأسهم النشطة (اختراق 5د)"
+
+
+def run_sip(data) -> pd.DataFrame:
+    """
+    نسخة البحث (Zarattini, Barbon & Aziz 2024) — شراء فقط:
+    أسهم سيولتها عالية (متوسط حجم > مليون، سعر > 5$، ATR > 0.5$)، نرتبها كل يوم بحجم أول 5 دقايق
+    مقارنة بالمعتاد، ناخذ أنشط 20، ونشتري اختراق قمة أول شمعة إذا كانت خضراء.
+    حجم أول 5 دقايق المعتاد = 5% من متوسط الحجم اليومي (تقريب بدون النظر للمستقبل).
+    """
+    from alpaca.data.timeframe import TimeFrame, TimeFrameUnit
+    from backtest import simulate_sip_day
+    if DAILY.empty:
+        return pd.DataFrame()
+    d = DAILY.copy()
+    g = d.groupby("symbol")
+    tr = pd.concat([d["high"] - d["low"], (d["high"] - d["prev_close"]).abs(),
+                    (d["low"] - d["prev_close"]).abs()], axis=1).max(axis=1)
+    d["atr14"] = tr.groupby(d["symbol"]).transform(lambda x: x.shift(1).rolling(14, min_periods=10).mean())
+    d["avg14"] = g["volume"].transform(lambda v: v.shift(1).rolling(14, min_periods=10).mean())
+    cut = (datetime.now(NY) - timedelta(days=DAYS)).date()
+    c = d[(d["date"] >= cut) & (d["prev_close"] > 5) & (d["avg14"] > 1e6) & (d["atr14"] > 0.5) & (d["gap"] >= 0.02)]
+    c = c.sort_values("gap", ascending=False).groupby("date").head(30)
+    print(f"نسخة البحث: {len(c)} سهم-يوم مرشح", flush=True)
+    rows, n = [], 0
+    for r in c.itertuples():
+        start = datetime.combine(r.date, datetime.min.time(), NY).replace(hour=9, minute=30)
+        df, _ = bars(data, r.symbol, TimeFrame(5, TimeFrameUnit.Minute), start, start + timedelta(hours=6, minutes=30))
+        n += 1
+        if n % 200 == 0:
+            print(f"  نسخة البحث: {n}/{len(c)}", flush=True)
+        if df.empty:
+            continue
+        day = df.xs(r.symbol, level="symbol")
+        rv5 = float(day["volume"].iloc[0]) / (r.avg14 * 0.05)
+        rows.append((r.date, r.symbol, rv5, day, r.atr14))
+    picked = pd.DataFrame([(a, b, c_) for a, b, c_, _, _ in rows], columns=["date", "symbol", "rv5"])
+    keep = set(map(tuple, picked[picked["rv5"] >= 1].sort_values("rv5", ascending=False)
+                   .groupby("date").head(20)[["date", "symbol"]].values)) if len(picked) else set()
+    trades = []
+    for dt, sym, rv5, day, a in rows:
+        if (dt, sym) in keep:
+            trades += simulate_sip_day(sym, day, a)
+    t = pd.DataFrame(trades)
+    if not t.empty:
+        t["R"] = (t["exit"] - t["entry"]) / (t["entry"] - t["stop0"])
+        t["shares"] = None
+    return t
 
 
 def spy_changes(data, start, end):
@@ -178,6 +231,10 @@ def run():
                     t["shares"] = shares.get(sym)
                     results[name].append(t)
     results = {k: (pd.concat(v) if v else pd.DataFrame()) for k, v in results.items()}
+    try:
+        results[SIP_NAME] = run_sip(data)
+    except Exception as e:
+        print("⚠️ نسخة البحث تعطلت:", e)
     write_report(results, feed, len(cands))
 
 
@@ -193,7 +250,7 @@ def stats(t: pd.DataFrame) -> str:
 def write_report(results, feed, n):
     L = [f"# تقرير الباك تست الحقيقي — {datetime.now(NY):%Y-%m-%d}",
          "", f"آخر {DAYS} يوم · مصدر البيانات: **{feed.upper()}** · أيام مرشحة: {n}",
-         "", "التكاليف محسوبة: انزلاق 0.15% دخول وخروج + 0.3% على الوقف، أمر دخول محدد، ونقل الوقف للتعادل عند 1R.",
+         "", "التكاليف محسوبة: الأسهم الصغيرة انزلاق 0.15% دخول وخروج + 0.3% على الوقف · نسخة البحث (أسهم سيولتها عالية) 0.05% + 0.1% على الوقف.",
          "", "| النسخة | صفقات | نسبة الربح | متوسط | المجموع | أكبر نزول |", "|---|---|---|---|---|---|"]
     frames = []
     for name, t in results.items():
