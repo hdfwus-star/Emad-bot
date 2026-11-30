@@ -29,6 +29,8 @@ class Settings:
     vwap_touch_tolerance: float = 0.002  # لمس الخط = ضمن 0.2%
     pullback_rr: float = 2.0           # هدف الارتداد = ضعف المخاطرة
     orb_target_mult: float = 1.0       # هدف الاختراق = عرض النطاق × هذا الرقم
+    min_risk_pct: float = 0.008        # الوقف لازم يبعد 0.8% على الأقل، وإلا التكاليف تاكل الصفقة
+    max_risk_pct: float = 0.08         # والوقف البعيد جداً (فوق 8%) = مخاطرة ما تستاهل
     # الأوقات بتوقيت نيويورك (البوت يحوّل تلقائياً، ما يهمك فرق التوقيت الصيفي)
     open_window: tuple = (time(9, 45), time(10, 30))
     close_window: tuple = (time(15, 0), time(15, 50))
@@ -141,20 +143,30 @@ def check_signal(symbol: str, bars: pd.DataFrame, s: Settings,
         width = hi - lo
         first_close_above = close > hi and float(prev["close"]) <= hi
         if width > 0 and first_close_above:
-            return Signal(symbol, "ORB", entry=close,
-                          stop=round(hi - width / 2, 2),
-                          target=round(close + width * s.orb_target_mult, 2), bar_time=ts)
+            sig = Signal(symbol, "ORB", entry=close,
+                         stop=round(hi - width / 2, 2),
+                         target=round(close + width * s.orb_target_mult, 2), bar_time=ts)
+            if _risk_ok(sig, s):
+                return sig
 
     # --- الإعداد الثاني: ارتداد من VWAP بشمعة خضراء ---
     touched = float(last["low"]) <= vwap * (1 + s.vwap_touch_tolerance)
     green = close > float(last["open"])
     if touched and green:
         stop = round(min(float(last["low"]), vwap) * 0.998, 2)
+        stop = min(stop, round(close * (1 - s.min_risk_pct), 2))  # وقف أوسع من التكاليف
         risk = close - stop
         if risk > 0:
-            return Signal(symbol, "VWAP_PULLBACK", entry=close, stop=stop,
-                          target=round(close + s.pullback_rr * risk, 2), bar_time=ts)
+            sig = Signal(symbol, "VWAP_PULLBACK", entry=close, stop=stop,
+                         target=round(close + s.pullback_rr * risk, 2), bar_time=ts)
+            if _risk_ok(sig, s):
+                return sig
     return None
+
+
+def _risk_ok(sig: "Signal", s: Settings) -> bool:
+    r = sig.risk_per_share / sig.entry
+    return s.min_risk_pct <= r <= s.max_risk_pct
 
 
 def position_size(equity: float, buying_power: float, sig: Signal,

@@ -18,51 +18,83 @@ from strategy import Settings, check_signal
 
 S = Settings()
 
+# تكاليف واقعية: الأسهم الصغيرة ما تنفذ بالسعر المثالي
+SLIP = 0.0015        # 0.15% انزلاق بكل اتجاه (دخول وخروج)
+STOP_SLIP = 0.003    # الوقف ينفذ أسوأ: 0.3% إضافية (أمر الوقف يصير أمر سوق)
+LIMIT_PCT = 0.003    # أمر الدخول محدد السعر: أعلى من الإشارة بـ 0.3% كحد أقصى
+BREAKEVEN_R = 1.0    # إذا وصل الربح 1R ننقل الوقف لسعر الدخول
 
-def simulate_day(symbol: str, day: pd.DataFrame, s: Settings = S) -> list:
+
+def simulate_day(symbol: str, day: pd.DataFrame, s: Settings = S, costs: bool = True) -> list:
+    """
+    محاكاة يوم واحد بنفس منطق البوت الحي:
+    - الدخول بأمر محدد السعر (ما ينفذ إذا السعر طار فوق الحد)
+    - نقل الوقف لسعر الدخول عند 1R
+    - إذا الوقف والهدف بنفس الشمعة نحسبها وقف (افتراض متحفظ)
+    """
+    slip = SLIP if costs else 0.0
+    sslip = STOP_SLIP if costs else 0.0
     trades, orb_taken, pos = [], False, None
     ny_t = day.index.tz_convert("America/New_York").time
+
+    def close_pos(exit_price, how, extra=0.0):
+        nonlocal pos
+        px = exit_price * (1 - slip - extra)
+        trades.append({**pos, "exit": round(px, 4), "how": how})
+        pos = None
+
+    def manage(bar):
+        if bar["low"] <= pos["stop"]:
+            close_pos(min(pos["stop"], float(bar["open"])), "وقف" if pos["stop"] < pos["entry"] else "تعادل", sslip)
+        elif bar["high"] >= pos["target"]:
+            close_pos(pos["target"], "هدف")
+        elif BREAKEVEN_R and bar["high"] >= pos["entry"] + BREAKEVEN_R * pos["risk"]:
+            pos["stop"] = max(pos["stop"], pos["entry"])
+
     for i in range(4, len(day)):
         bar = day.iloc[i]
         if pos:
-            if bar["low"] <= pos["stop"]:
-                trades.append({**pos, "exit": pos["stop"]}); pos = None
-            elif bar["high"] >= pos["target"]:
-                trades.append({**pos, "exit": pos["target"]}); pos = None
-            elif ny_t[i] >= s.flatten_at:
-                trades.append({**pos, "exit": float(bar["open"])}); pos = None
+            if ny_t[i] >= s.flatten_at:
+                close_pos(float(bar["open"]), "إغلاق")
+            else:
+                manage(bar)
             continue
         if ny_t[i] >= s.flatten_at:
             break
         sig = check_signal(symbol, day.iloc[:i], s, orb_already_taken=orb_taken)
-        if sig:
-            entry = float(bar["open"])  # الدخول مع افتتاح الشمعة التالية
-            if entry <= sig.stop:
-                continue
-            pos = {"symbol": symbol, "date": day.index[i].date(), "setup": sig.setup,
-                   "entry": entry, "stop": sig.stop, "target": sig.target}
-            orb_taken |= sig.setup == "ORB"
-            # الشمعة نفسها ممكن تضرب الوقف/الهدف
-            if bar["low"] <= pos["stop"]:
-                trades.append({**pos, "exit": pos["stop"]}); pos = None
-            elif bar["high"] >= pos["target"]:
-                trades.append({**pos, "exit": pos["target"]}); pos = None
+        if not sig:
+            continue
+        limit = sig.entry * (1 + LIMIT_PCT)
+        if float(bar["open"]) <= limit:
+            fill = float(bar["open"])
+        elif float(bar["low"]) <= limit:
+            fill = limit
+        else:
+            continue  # السعر هرب — الأمر المحدد ما تنفذ
+        fill *= (1 + slip)
+        if fill <= sig.stop:
+            continue
+        pos = {"symbol": symbol, "date": day.index[i].date(), "setup": sig.setup,
+               "entry": round(fill, 4), "stop": sig.stop, "stop0": sig.stop, "target": sig.target,
+               "risk": fill - sig.stop}
+        orb_taken |= sig.setup == "ORB"
+        manage(bar)  # الشمعة نفسها ممكن تضرب الوقف/الهدف
     if pos:
-        trades.append({**pos, "exit": float(day["close"].iloc[-1])})
+        close_pos(float(day["close"].iloc[-1]), "إغلاق")
     return trades
 
 
-def run_backtest(bars_by_symbol: dict, s: Settings = S) -> pd.DataFrame:
+def run_backtest(bars_by_symbol: dict, s: Settings = S, costs: bool = True) -> pd.DataFrame:
     trades = []
     for sym, df in bars_by_symbol.items():
         local = df.index.tz_convert("America/New_York")
         df = df[(local.time >= pd.Timestamp("09:30").time()) & (local.time < pd.Timestamp("16:00").time())]
         for _, day in df.groupby(df.index.tz_convert("America/New_York").date):
-            trades += simulate_day(sym, day, s)
+            trades += simulate_day(sym, day, s, costs)
     t = pd.DataFrame(trades)
     if t.empty:
         return t
-    t["R"] = (t["exit"] - t["entry"]) / (t["entry"] - t["stop"])
+    t["R"] = (t["exit"] - t["entry"]) / (t["entry"] - t["stop0"])
     return t
 
 
