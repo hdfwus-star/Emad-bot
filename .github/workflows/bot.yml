@@ -44,6 +44,6 @@ jobs:
         run: |
           git config user.name "trading-bot"
           git config user.email "bot@users.noreply.github.com"
-          git add -f bot.log trades.csv daily.csv candidates.csv 2>/dev/null || true
+          git add -f bot.log trades.csv daily.csv halal_cache.json 2>/dev/null || true
           git commit -m "نتائج $(date -u +%F' '%H:%M)" || echo "nothing new"
           git pull --rebase && git push

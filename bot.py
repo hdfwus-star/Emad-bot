@@ -9,7 +9,7 @@
     python bot.py
 
 الشرطين الأساسية قبل أي سهم:
-    - موجود في halal.txt (أنت تعبيها من الموقع الشرعي اللي تثق فيه)
+    - يعدّي الفحص الشرعي التلقائي (halal.py) أو موجود في halal.txt
     - Float معروف (من FMP أو من floats.csv)
     - يعدّي معايير سرحان الخمسة + الباك تست الخاص فيه
     - السوق مو خايف (VIX)
@@ -36,6 +36,7 @@ from dataclasses import replace
 
 from backtest import gate
 from scanner import scan
+from halal import is_halal
 from guards import monte_carlo, risk_check, sec_red_flags, sec_shares_outstanding
 from strategy import Settings, check_signal, passes_screen, position_size
 
@@ -73,14 +74,6 @@ trading = TradingClient(KEY, SECRET, paper=PAPER)
 data = StockHistoricalDataClient(KEY, SECRET)
 screener = ScreenerClient(KEY, SECRET)
 S = Settings()
-
-
-def load_halal() -> set:
-    f = BASE / "halal.txt"
-    if not f.exists():
-        return set()
-    return {l.strip().upper() for l in f.read_text(encoding="utf-8").splitlines()
-            if l.strip() and not l.startswith("#")}
 
 
 def load_float_csv() -> dict:
@@ -197,10 +190,6 @@ def symbol_settings(symbol: str):
 
 
 def build_watchlist() -> list:
-    halal = load_halal()
-    if not halal:
-        log.error("halal.txt فاضي — البوت ما يتداول إلا بأسهم شرعية. عبّه أول.")
-        return []
     # 1) الماسح: فجوات اليوم من كل السوق + الأخبار
     try:
         found = scan(trading, data, KEY, SECRET, datetime.now(NY))
@@ -217,13 +206,6 @@ def build_watchlist() -> list:
         candidates |= {a.symbol for a in screener.get_most_actives(MostActivesRequest(top=50)).most_actives}
     except Exception:
         pass
-    # الأسهم القوية اللي رفضناها لأنها مو بقائمة الحلال -> تنحفظ عشان تفحصها وتضيفها
-    for c in found:
-        if c.symbol not in halal:
-            journal({"التاريخ": datetime.now(NY).strftime("%Y-%m-%d %H:%M"), "السهم": c.symbol,
-                     "الفجوة %": round(c.gap * 100, 1), "السعر": c.price,
-                     "الخبر": c.headlines[0] if c.headlines else ""}, "candidates.csv")
-    candidates &= halal
     picked = []
     for sym in candidates:
         bars = today_bars(sym)
@@ -235,6 +217,9 @@ def build_watchlist() -> list:
         change = (price - prev_close) / prev_close if prev_close else 0
         fl = get_float(sym)
         if not passes_screen(fl, rvol, price, S, change, sma200, days_to_earnings(sym)):
+            continue
+        shares = sec_shares_outstanding(sym) or fl
+        if not is_halal(sym, price, shares, log):
             continue
         flags = sec_red_flags(sym)
         if flags:
