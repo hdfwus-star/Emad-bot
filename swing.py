@@ -85,6 +85,7 @@ class Config:
     kind: str = "momentum"      # momentum | breakout | rsi2 | hybrid
     market_filter: bool = True  # كاش إذا SPY تحت متوسط 200
     engines: tuple = ()         # للمركّبة: "A" زخم واختراق، "EP" قفزة على خبر، "B" ارتداد تاكاشي
+    park: str = ""              # الكاش الفاضي: "" يبقى كاش · "always" في صندوق المؤشر · "filter" فيه بس والسوق صاعد
     b_dev: float = -0.10        # المحرك B: كم تحت متوسط 25 يوم
 
 
@@ -103,13 +104,13 @@ def panel(data: dict, dates) -> dict:
     return _panel_cache[key]
 
 
-def simulate(data: dict, spy: pd.DataFrame, cfg: Config, start=None, end=None):
+def simulate(data: dict, spy: pd.DataFrame, cfg: Config, start=None, end=None, park=None):
     """
     data: {symbol: prepared DataFrame}. يرجع (منحنى الرصيد اليومي، قائمة الصفقات).
     كل الإشارات من إغلاق اليوم، والتنفيذ بافتتاح اليوم اللي بعده.
     """
     if cfg.kind == "hybrid":
-        return simulate_hybrid(data, spy, cfg, start, end)
+        return simulate_hybrid(data, spy, cfg, start, end, park)
     all_dates = spy.index
     P = panel(data, all_dates)
     syms = np.array(P["close"].columns)
@@ -217,7 +218,7 @@ H = dict(
 )
 
 
-def simulate_hybrid(data: dict, spy: pd.DataFrame, cfg: Config, start=None, end=None):
+def simulate_hybrid(data: dict, spy: pd.DataFrame, cfg: Config, start=None, end=None, park=None):
     """
     فلتر السوق (أونيل/مينيرفيني) + المحرك A (قالب الاتجاه + اختراق، خروج كولاماغي) + EP (قفزة على خبر)
     + المحرك B (ارتداد تاكاشي للمتوسط). الإشارات بالإغلاق، والوقف والهدف يُفحصان داخل اليوم من القمة والقاع.
@@ -239,7 +240,10 @@ def simulate_hybrid(data: dict, spy: pd.DataFrame, cfg: Config, start=None, end=
     col = {s: j for j, s in enumerate(syms)}
     eng = set(cfg.engines)
     cash, pos, trades, curve = 1.0, {}, [], []
-    pend_in, pend_out = [], {}          # pend_out: sym -> "all" | "partial"
+    pend_in, pend_out = [], {}
+    # الكاش الفاضي في صندوق المؤشر: عائده اليومي (إغلاق لإغلاق)، وتكلفة نقل عند الدخول والخروج منه
+    pr = (park.reindex(all_dates).fillna(0).values if (cfg.park and park is not None) else np.zeros(len(all_dates)))
+    parked = False          # pend_out: sym -> "all" | "partial"
     week, week_eq, blocked = None, 1.0, False
 
     def equity():
@@ -250,7 +254,7 @@ def simulate_hybrid(data: dict, spy: pd.DataFrame, cfg: Config, start=None, end=
         p = pos[sym]
         q = p["sh"] if frac >= 1 else p["sh0"] * frac
         q = min(q, p["sh"])
-        cash += q * px
+        cash += q * px * (1 - (COST if parked else 0))       # والفلوس ترجع للصندوق
         p["sh"] -= q
         p["proceeds"] += q * px
         if p["sh"] <= 1e-12:
@@ -263,6 +267,13 @@ def simulate_hybrid(data: dict, spy: pd.DataFrame, cfg: Config, start=None, end=
     for k, i in enumerate(idx):
         d = all_dates[i]
         O, Hh, Lw, C = A["open"][i], A["high"][i], A["low"][i], A["close"][i]
+        if cfg.park:
+            want = cfg.park == "always" or bool(mkt_up[i - 1] if i else False)
+            if want != parked:
+                cash *= 1 - COST                   # بيع/شراء صندوق المؤشر
+                parked = want
+            if parked:
+                cash *= 1 + pr[i]
         wk = d.isocalendar()[:2]
         if wk != week:
             week, week_eq, blocked = wk, equity(), False
@@ -299,10 +310,10 @@ def simulate_hybrid(data: dict, spy: pd.DataFrame, cfg: Config, start=None, end=
             risk = H["risk_b"] if o["eng"] == "B" else H["risk_a"]
             if o["eng"] == "B" and not mkt_up[i - 1 if i else 0]:
                 risk /= 2                                  # السوق نازل: الارتداد بحجم أصغر
-            sh = min(eq_now * risk / rps, eq_now * H["max_pos_pct"] / px, cash / px)
+            sh = min(eq_now * risk / rps, eq_now * H["max_pos_pct"] / px, cash / px / (1 + COST))
             if sh * px < eq_now * 0.01:
                 continue
-            cash -= sh * px
+            cash -= sh * px * (1 + (COST if parked else 0))   # نبيع من الصندوق عشان نشتري السهم
             pos[sym] = {"sh": sh, "sh0": sh, "entry": px, "stop": stop, "R": rps, "eng": o["eng"],
                         "day": d, "n": 0, "last": px, "partial": False, "proceeds": 0.0}
         pend_in = []
@@ -502,6 +513,11 @@ CONFIGS = [
     Config("A + القفزة على خبر", kind="hybrid", engines=("A", "EP")),
     Config("المحرك B: ارتداد تاكاشي (−10%)", kind="hybrid", engines=("B",)),
     Config("المحرك B: ارتداد تاكاشي (−15%)", kind="hybrid", engines=("B",), b_dev=-0.15),
+    # ---- النواة + الأطراف: الكاش الفاضي في صندوق المؤشر
+    Config("🧺 صندوق المؤشر + فلتر السوق فقط", kind="hybrid", engines=(), park="filter"),
+    Config("🧺 صندوق المؤشر + عماد المركّبة", kind="hybrid", engines=("A", "EP", "B"), park="always"),
+    Config("🧺 صندوق المؤشر + عماد + فلتر السوق", kind="hybrid", engines=("A", "EP", "B"), park="filter"),
+    Config("🧺 صندوق المؤشر + المحرك A", kind="hybrid", engines=("A",), park="always"),
 ]
 
 
@@ -512,6 +528,12 @@ def pct(x):
 def run():
     data, bench = load_data()
     spy = bench["SPY"]
+    # صندوق المؤشر الحلال SPUS بدأ نهاية 2019 — قبله نستخدم SPY كبديل للاختبار فقط
+    r_spy = spy["close"].pct_change()
+    r_spus = bench["SPUS"]["close"].pct_change().reindex(spy.index) if "SPUS" in bench else pd.Series(np.nan, spy.index)
+    park = r_spus.where(r_spus.notna() & r_spus.shift().notna(), r_spy).fillna(0)
+    combo = (1 + park).cumprod()
+    bench["SPY ثم SPUS"] = pd.DataFrame({"close": combo})
     periods = [("التصميم", START, str(SPLIT)), ("التحقق (ما انصممت عليه)", str(SPLIT), None)]
     L = [f"# تقرير استراتيجيات السوينق — {datetime.now(NY):%Y-%m-%d}", "",
          f"أسهم حلال سيولتها عالية: **{len(data)}** · تكاليف 0.05% بكل اتجاه · دخول وخروج بافتتاح اليوم التالي", "",
@@ -530,7 +552,7 @@ def run():
                          f"{m['PosMonths']:.0%} | — | — | — | — |")
                 summary.setdefault(nm, {})[label] = m
         for cfg in CONFIGS:
-            eq, tr = simulate(data, spy, cfg, a, b)
+            eq, tr = simulate(data, spy, cfg, a, b, park)
             m = metrics(eq, tr)
             summary.setdefault(cfg.name, {})[label] = m
             if m:
@@ -559,13 +581,14 @@ def run():
         ok = True
         for label, _, _ in periods:
             m = summary[cfg.name].get(label, {})
-            ref = summary.get("SPUS", {}).get(label) or summary.get("SPY", {}).get(label)
+            ref = summary.get("SPY ثم SPUS", {}).get(label)
             if not m or not ref or m["CAGR"] <= ref["CAGR"] or m["Sharpe"] <= ref["Sharpe"]:
                 ok = False
         if ok:
             winners.append(cfg.name)
     L.append(("✅ تفوقت على صندوق المؤشر الحلال في الفترتين (عائد وشارب): " + "، ".join(winners)) if winners else
              "❌ ولا استراتيجية تفوقت على صندوق المؤشر الحلال في الفترتين — الشراء والاحتفاظ أفضل.")
+    L += ["", "المرجع للحكم: «SPY ثم SPUS» = SPY لين بداية SPUS نهاية 2019، وبعدها SPUS (عائد وشارب لازم أعلى في الفترتين)."]
     open("swing_report.md", "w", encoding="utf-8").write("\n".join(L))
     print("\n".join(L))
 
