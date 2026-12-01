@@ -26,7 +26,7 @@ from strategy import Settings, apply_params
 
 NY = ZoneInfo("America/New_York")
 DAYS = int(os.environ.get("BT_DAYS", "180"))
-MAX_CANDIDATES = int(os.environ.get("BT_MAX", "1200"))
+MAX_CANDIDATES = int(os.environ.get("BT_MAX", "1500"))
 S = Settings()
 
 
@@ -74,8 +74,10 @@ def find_gappers(trading, data):
     d["rvol"] = d["volume"] / d["avg_vol"]
     cut = (datetime.now(NY) - timedelta(days=DAYS)).date()
     c = d[(d["date"] >= cut) & (d["gap"] >= 0.04) & (d["gap"] <= 0.6)
-          & (d["open"].between(S.min_price, S.max_price)) & (d["rvol"] >= S.min_rvol)]
-    print(f"فجوات بالسعر والحجم: {len(c)} (المصدر: {feed})", flush=True)
+          & (d["open"].between(S.min_price, S.max_price)) & (d["avg_vol"] >= 100_000)]
+    # ملاحظة: شرط الحجم النسبي ينفحص لحظة الإشارة (من شمعات اليوم لين ذيك اللحظة) مو من حجم اليوم كامل،
+    # لأن حجم اليوم كامل ما يكون معروف إلا بعد الإغلاق (هذا كان "نظر للمستقبل" في النسخة الأولى)
+    print(f"فجوات بالسعر: {len(c)} (المصدر: {feed})", flush=True)
     global DAILY
     DAILY = d
     return c, feed
@@ -195,15 +197,22 @@ def run():
     cands, feed = find_gappers(trading, data)
     cands = sma200_ok(data, cands)
     print(f"بعد متوسط 200 يوم: {len(cands)}", flush=True)
-    cands = cands.sort_values("rvol", ascending=False).head(MAX_CANDIDATES)
+    cands = cands.sort_values("gap", ascending=False).head(MAX_CANDIDATES)
     shares = {sym: (sec_shares_outstanding(sym) if os.environ.get("SEC_USER_AGENT") else None)
               for sym in cands["symbol"].unique()}
     t_start = datetime.combine(min(cands["date"]), datetime.min.time(), NY) if len(cands) else datetime.now(NY)
     spy = spy_changes(data, t_start, datetime.now(NY) - timedelta(minutes=20))
-    info = {(r.symbol, r.date): (r.gap, r.rvol) for r in cands.itertuples()}
+    info = {(r.symbol, r.date): (r.gap, r.avg_vol) for r in cands.itertuples()}
+    current = {}  # شمعات اليوم اللي نختبره الحين
 
     def ctx_fn(sym, ts):
-        g, rv = info.get((sym, ts.tz_convert(NY).date()), (0, 0))
+        """نفس حساب البوت الحي بالضبط: حجم اليوم لين هاللحظة ÷ (المتوسط × نسبة الجلسة اللي مضت)."""
+        g, avg = info.get((sym, ts.tz_convert(NY).date()), (0, 0))
+        day = current.get("bars")
+        vol = float(day.loc[:ts, "volume"].sum()) if day is not None else 0.0
+        t = ts.tz_convert(NY)
+        elapsed = ((t.hour - 9) * 60 + t.minute - 30 + 5) / 390
+        rv = vol / (avg * min(max(elapsed, 0.05), 1.0)) if avg else 0.0
         sc = float(spy.asof(ts)) if len(spy) else 0.0
         return {"gap": g, "rvol": rv, "shares": shares.get(sym) or 0, "spy_change": sc}
 
@@ -225,6 +234,7 @@ def run():
             today = df[local.date == day]
             if len(today) < 10:
                 continue
+            current["bars"] = today
             for name, st in VARIANTS.items():
                 t = run_backtest({sym: today}, st, ctx_fn=ctx_fn)
                 if not t.empty:

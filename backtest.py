@@ -65,6 +65,9 @@ def simulate_day(symbol: str, day: pd.DataFrame, s: Settings = S, costs: bool = 
         sig = check_signal(symbol, day.iloc[:i], s, orb_already_taken=orb_taken)
         if not sig:
             continue
+        ctx = ctx_fn(symbol, day.index[i - 1]) if ctx_fn is not None else None
+        if ctx is not None and ctx.get("rvol", 99) < s.min_rvol:
+            continue  # الحجم النسبي لحظة الإشارة (بدون النظر للمستقبل) أقل من المطلوب
         limit = sig.entry * (1 + LIMIT_PCT)
         if float(bar["open"]) <= limit:
             fill = float(bar["open"])
@@ -78,8 +81,8 @@ def simulate_day(symbol: str, day: pd.DataFrame, s: Settings = S, costs: bool = 
         pos = {"symbol": symbol, "date": day.index[i].date(), "setup": sig.setup,
                "entry": round(fill, 4), "stop": sig.stop, "stop0": sig.stop, "target": sig.target,
                "risk": fill - sig.stop}
-        if ctx_fn is not None:  # نسجل وصف لحظة الدخول عشان التدريب
-            pos.update({f"f_{k}": v for k, v in features(day.iloc[:i], sig, ctx_fn(symbol, day.index[i - 1])).items()})
+        if ctx is not None:  # نسجل وصف لحظة الدخول عشان التدريب
+            pos.update({f"f_{k}": v for k, v in features(day.iloc[:i], sig, ctx).items()})
         orb_taken |= sig.setup == "ORB"
         manage(bar, day.iloc[:i + 1])  # الشمعة نفسها ممكن تضرب الوقف/الهدف
     if pos:

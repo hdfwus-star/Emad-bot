@@ -34,7 +34,8 @@ NAMES = {
     "f_last_bar_vol_ratio": "حجم آخر شمعة", "f_last_bar_body": "جسم آخر شمعة", "f_high_dist": "البعد عن قمة اليوم",
     "f_gap": "الفجوة", "f_rvol": "الحجم النسبي", "f_spy_change": "اتجاه السوق (SPY)", "f_log_shares": "عدد الأسهم",
 }
-MIN_TEST_KEPT = 15
+MIN_TEST_KEPT = 30
+MIN_AUC = 0.55  # أقل من كذا = النموذج ما يفرّق بين الرابح والخاسر (0.5 = عشوائي)
 
 
 def models():
@@ -112,7 +113,8 @@ def run(path="ml_dataset.csv"):
         for mname, r in ev["models"].items():
             L.append(f"| {variant} | {ev['test_n']} | {bt:+.2f}R | {mname} | {r['kept']} | "
                      f"{r['test_win']:.0%} | {r['test_avg']:+.2f}R | {r['auc']:.2f} |")
-            good = (r["kept"] >= MIN_TEST_KEPT and r["test_avg"] > 0.05 and r["test_avg"] > bt + 0.1)
+            good = (r["kept"] >= MIN_TEST_KEPT and r["test_avg"] > 0.05 and r["test_avg"] > bt + 0.1
+                    and r["auc"] >= MIN_AUC and variant in VARIANT_PARAMS)
             if good and (best is None or r["test_avg"] > best[0]):
                 best = (r["test_avg"], variant, mname, r)
     L.append("")

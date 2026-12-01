@@ -1,17 +1,9 @@
 {
- "variant": "اختراق 5د + خروج VWAP",
+ "variant": "وقف أوسع بدون تعادل",
  "params": {
-  "use_pullback": false,
-  "orb_minutes": 5,
-  "orb_stop": "low",
-  "exit_mode": "vwap",
-  "breakeven_r": 0,
-  "max_vwap_extension": 0.05,
-  "open_window": [
-   "09:35",
-   "10:30"
-  ]
+  "atr_stop_mult": 1.5,
+  "breakeven_r": 0
  },
- "base_test_avg": 0.139,
- "ml": true
+ "note": "اختيار مؤقت لين يخلص التدريب المصحح (بدون نظر للمستقبل)",
+ "ml": false
 }
