@@ -561,7 +561,7 @@ def run():
                          f"{pct(m.get('AvgTrade'))} | {m.get('AvgDays', 0):.0f} |")
             print(cfg.name, label, {k: round(v, 3) for k, v in m.items()}, flush=True)
             if cfg.kind == "hybrid" and "engine" in tr:
-                if cfg.engines == ("A", "EP", "B"):
+                if cfg.engines == ("A", "EP", "B") and not cfg.park:
                     for e, g in tr.groupby("engine"):
                         breakdown.append(f"| {label} | {e} | {len(g)} | {(g['ret'] > 0).mean():.0%} | "
                                          f"{pct(g['ret'].mean())} | {g['R'].mean():+.2f}R | {g['days'].mean():.0f} |")
