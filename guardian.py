@@ -11,6 +11,11 @@
   4) شهري (فابر): آخر الشهر نقارن السعر بمتوسط آخر 10 شهور
   5) شهري + صكوك: وقت الطلوع نمسك صندوق الصكوك SPSK بدل الكاش
   6) نص ثابت + نص شهري: نص الفلوس دايماً بالمؤشر، والنص الثاني يتبع الفلتر (صكوك وقت الطلوع)
+  7) شهري + صكوك + ضبط التذبذب (Moreira & Muir 2017): وقت السوق هايج نخفف الأسهم لين
+     تذبذب المحفظة ~15% سنوياً، والباقي صكوك. نغيّر الوزن بس إذا الفرق 10% أو أكثر (نقلات أقل)
+
+اختبار التاريخ الطويل: مؤشر S&P 500 الشهري من 1950 (Stooq، وإذا ما اشتغل بيانات شيلر)
+عشان نشوف الفلتر في انهيار 2000–2002 و2008 — مو بس 2020 و2022.
 
 الأصول: SPUS (مؤشر أمريكي حلال، من نهاية 2019) — قبله نستخدم SPY كبديل للاختبار فقط.
           SPSK (صكوك حلال، من نهاية 2019) — قبله الكاش بدون عائد.
@@ -42,7 +47,9 @@ VARIANTS = {
     "m10": "شهري: متوسط 10 شهور (فابر)",
     "m10s": "شهري + صكوك وقت الطلوع",
     "half": "نص ثابت + نص شهري (صكوك)",
+    "m10vt": "شهري + صكوك + ضبط التذبذب",
 }
+TARGET_VOL = 0.15
 
 
 # ================================================================ البيانات
@@ -114,6 +121,17 @@ def weights(price: pd.Series, variant: str) -> pd.DataFrame:
         w_eq = m_sig.fillna(1.0)
         if variant == "m10s":
             w_safe = 1 - w_eq
+    elif variant == "m10vt":
+        sig = m_sig.fillna(1.0)
+        vol = price.pct_change().rolling(20).std() * np.sqrt(252)
+        raw = (sig * (TARGET_VOL / vol).clip(upper=1.0)).fillna(sig)
+        cur, out = 1.0, []
+        for x in raw.values:                       # نغيّر الوزن بس إذا الفرق كبير
+            if abs(x - cur) >= 0.10 or (x == 0 and cur != 0) or (x == 1 and cur != 1 and abs(x - cur) >= 0.05):
+                cur = float(x)
+            out.append(cur)
+        w_eq = pd.Series(out, price.index)
+        w_safe = 1 - w_eq
     elif variant == "half":
         sig = m_sig.fillna(1.0)
         w_eq = 0.5 + 0.5 * sig
@@ -153,6 +171,74 @@ def dca(r: pd.Series, monthly=MONTHLY_ADD):
         peak = max(peak, v)
         worst = min(worst, v - peak)
     return v, paid, worst
+
+
+# ================================================================ التاريخ الطويل (S&P 500 شهري)
+def long_history():
+    """سعر S&P 500 الشهري من 1950. يرجع (السلسلة، المصدر) أو (None, سبب الفشل)."""
+    import io
+    import requests
+    errs = []
+    try:
+        t = requests.get("https://stooq.com/q/d/l/?s=^spx&i=m", timeout=30).text
+        df = pd.read_csv(io.StringIO(t))
+        s = df.set_index(pd.to_datetime(df["Date"]))["Close"].astype(float)
+        if len(s) > 600:
+            return s[s.index >= "1949-01-01"], "Stooq (سعر فقط، بدون توزيعات)"
+        errs.append("stooq: بيانات ناقصة")
+    except Exception as e:
+        errs.append(f"stooq: {e}")
+    try:
+        raw = requests.get("http://www.econ.yale.edu/~shiller/data/ie_data.xls", timeout=60).content
+        df = pd.read_excel(io.BytesIO(raw), sheet_name="Data", skiprows=7)
+        df = df[pd.to_numeric(df["Date"], errors="coerce").notna()]
+        dt = df["Date"].astype(float)
+        idx = pd.to_datetime([f"{int(x)}-{int(round((x - int(x)) * 100)):02d}-28" for x in dt])
+        s = pd.Series(df["P"].astype(float).values, idx)
+        return s[s.index >= "1949-01-01"], "Robert Shiller (سعر فقط)"
+    except Exception as e:
+        errs.append(f"shiller: {e}")
+    return None, " · ".join(errs)
+
+
+def long_test():
+    s, src = long_history()
+    if s is None:
+        return ["## التاريخ الطويل", "", f"ما قدرت أجيب البيانات ({src}).", ""]
+    r = s.pct_change().dropna()
+    sma = s.rolling(10).mean()
+    sig = (s > sma).astype(float).shift().reindex(r.index).fillna(1.0)   # قرار آخر الشهر للشهر الجاي
+    sw = sig.diff().abs().fillna(0)
+    runs = {"شراء واحتفاظ": r, "شهري (فابر) — كاش وقت الطلوع": sig * r - sw * COST,
+            "نص ثابت + نص شهري": (0.5 + 0.5 * sig) * r - 0.5 * sw * COST}
+    start = r.index[r.index >= "1950-01-01"][0]
+    L = [f"## التاريخ الطويل: S&P 500 شهري من {start:%Y} — المصدر: {src}", "",
+         "بدون توزيعات وبدون عائد للكاش (الحلال ما ياخذ فوائد) — الاثنين يظلمون الفلتر شوي.", ""]
+    if "Shiller" in src:
+        L += ["⚠️ بيانات شيلر = **متوسط سعر الشهر** مو إغلاقه، وهذا يجمّل نتائج الفلتر (يتأخر أقل من الواقع). "
+              "خذ الأرقام كاتجاه عام مو كرقم دقيق.", ""]
+    L += [
+         "| النسخة | عائد سنوي | أكبر نزول | شارب | نقلات |", "|---|---|---|---|---|"]
+    for nm, x in runs.items():
+        x = x[x.index >= start]
+        eq = (1 + x).cumprod()
+        yrs = len(x) / 12
+        n = int((sig[sig.index >= start].diff().abs() > 0).sum()) if nm != "شراء واحتفاظ" else 0
+        L.append(f"| {nm} | {pct(eq.iloc[-1] ** (1 / yrs) - 1)} | {pct((eq / eq.cummax() - 1).min())} | "
+                 f"{x.mean() / x.std() * np.sqrt(12):.2f} | {n} |")
+    L += ["", "**الانهيارات الكبيرة** (أكبر نزول داخل كل فترة):", "",
+          "| الفترة | شراء واحتفاظ | شهري (فابر) | نص + نص |", "|---|---|---|---|"]
+    for nm, a, b in [("أزمة النفط 1973–74", "1973-01", "1974-12"), ("الاثنين الأسود 1987", "1987-08", "1987-12"),
+                     ("الدوت كوم 2000–02", "2000-03", "2002-12"), ("الأزمة المالية 2007–09", "2007-10", "2009-03"),
+                     ("كورونا 2020", "2020-01", "2020-04"), ("2022", "2022-01", "2022-10")]:
+        cells = []
+        for x in runs.values():
+            x = x[(x.index >= a) & (x.index <= pd.Timestamp(b) + pd.offsets.MonthEnd(0))]
+            eq = (1 + x).cumprod()
+            cells.append(pct((eq / eq.cummax().clip(lower=1) - 1).min()) if len(x) else "—")
+        L.append(f"| {nm} | " + " | ".join(cells) + " |")
+    L.append("")
+    return L
 
 
 def pct(x):
@@ -198,6 +284,7 @@ def backtest():
             score = min(t[p]["Sharpe"] for p in ("التصميم", "التحقق"))
             if score > best_score:
                 best, best_score = k, score
+    L += long_test()
     L += ["## الاختيار", "",
           f"المقترح: **{VARIANTS[best]}** — أعلى نسبة عائد للمخاطرة في أضعف فترتيه، "
           "وأكبر نزوله أقل من الشراء والاحتفاظ في الفترتين." if best != "hold" else
