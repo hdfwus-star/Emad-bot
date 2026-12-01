@@ -80,8 +80,23 @@ def to_grid(x: pd.DataFrame):
 
 
 # ================================================================ الاستراتيجيات
-def noise_area(g, cost):
-    """يرجع سلسلة عائد يومي لسهم واحد + عدد الصفقات."""
+VARIANTS = {
+    "base":   ("منطقة الضجيج — الأصلية", {}),
+    "ema":    ("+ فلتر EMA100 (blackswan)", {"ema": True}),
+    "persist": ("+ تأكيد الخروج 4 شموع (blackswan)", {"persist": True}),
+    "both":   ("+ الاثنين (blackswan الأفضل)", {"ema": True, "persist": True}),
+    "regime": ("+ الاثنين + اتجاه السوق (الحارس)", {"ema": True, "persist": True, "regime": True}),
+    "liquid": ("+ الكل + أكبر 6 أدوات سيولة بس", {"ema": True, "persist": True, "regime": True, "liquid": True}),
+}
+
+
+def noise_area(g, cost, ema=False, persist=False, regime=None):
+    """
+    يرجع عائد يومي لسهم واحد + عدد الصفقات والرابحة.
+    ema: الدخول بس إذا السعر فوق EMA100 على شموع 5 دقايق (blackswan-quants: يحسن نسبة الربح والنزول)
+    persist: الخروج يحتاج 4 شموع 5 دقايق ورا بعض تحت الوقف (يقلل الخروج الكاذب)
+    regime: مصفوفة True/False لكل يوم — نتداول بس والسوق فوق متوسط 200 يوم (شراء فقط يشتغل أحسن بالاتجاه الصاعد)
+    """
     C, V = g["close"].values, g["volume"].values
     O = g["open"].values[:, 0]
     O = np.where(np.isnan(O), C[:, 0], O)
@@ -93,30 +108,48 @@ def noise_area(g, cost):
     vwap = np.cumsum(C * V, axis=1) / np.maximum(np.cumsum(V, axis=1), 1)
     dret = pd.Series(C[:, -1] / prev_close - 1)
     dvol = dret.rolling(LOOKBACK).std().shift().values
+    ema5 = None
+    if ema:
+        c5 = C[:, 4::5]                                                       # إغلاق كل شمعة 5 دقايق
+        ema5 = pd.Series(c5.ravel()).ewm(span=100, adjust=False).mean().values.reshape(c5.shape)
     rets, trades, wins = np.zeros(n), 0, 0
     for d in range(n):
         if np.isnan(sigma[d, CHECK_MIN[0]]) or np.isnan(prev_close[d]) or np.isnan(dvol[d]) or dvol[d] <= 0:
             continue
+        if regime is not None and not regime[d]:
+            continue
         size = min(1.0, TARGET_DAILY_VOL / dvol[d])
-        entry = None
-        for m in CHECK_MIN:
+        entry, below = None, 0
+        for m in range(CHECK_MIN[0], 390, 5):
             p = C[d, m]
             if entry is None:
-                if p > ub[d, m]:
-                    entry = p
-            elif p < max(ub[d, m], vwap[d, m]):
-                r = p / entry - 1 - 2 * cost
-                rets[d] += size * r
-                trades += 1
-                wins += r > 0
-                entry = None
-                # بعد الخروج ممكن يدخل مرة ثانية إذا رجع فوق الحد (مثل البحث)
+                if m in CHECK_MIN and p > ub[d, m] and (ema5 is None or p > ema5[d, (m + 1) // 5 - 1]):
+                    entry, below = p, 0
+                continue
+            if not persist and m not in CHECK_MIN:
+                continue
+            if p < max(ub[d, m], vwap[d, m]):
+                below += 1
+                if not persist or below >= 4:
+                    r = p / entry - 1 - 2 * cost
+                    rets[d] += size * r
+                    trades += 1
+                    wins += r > 0
+                    entry = None
+            else:
+                below = 0
         if entry is not None:
             r = C[d, -1] / entry - 1 - 2 * cost
             rets[d] += size * r
             trades += 1
             wins += r > 0
     return pd.Series(rets, index=pd.to_datetime(g["close"].index)), trades, wins
+
+
+def market_regime(g):
+    """True إذا إغلاق أمس فوق متوسط 200 يوم (بيانات معروفة قبل افتتاح اليوم)."""
+    dc = pd.Series(g["close"].values[:, -1])
+    return (dc > dc.rolling(200).mean()).shift().fillna(False).values
 
 
 def last_half_hour(g, cost):
@@ -151,45 +184,68 @@ def run():
     print("الأدوات:", syms, flush=True)
     data = load_minutes(syms)
     grids = {s: to_grid(x) for s, x in data.items()}
-    res = {"noise": {}, "lhh": {}, "hold": {}}
-    counts = {}
+    # اتجاه السوق من SPUS (وإذا ما فيه، من كل أداة نفسها)
+    mkt_days = None
+    if "SPUS" in grids:
+        mg = grids["SPUS"]
+        mkt_days = pd.Series(market_regime(mg), index=pd.to_datetime(mg["close"].index))
+    # السيولة: أكبر 6 أدوات بمتوسط تداول بالدولار
+    dv = {s: float((g["close"] * g["volume"]).sum(axis=1).mean()) for s, g in grids.items()}
+    liquid = set(sorted(dv, key=dv.get, reverse=True)[:6])
+    res = {k: {} for k in list(VARIANTS) + ["lhh", "hold"]}
+    counts = {k: {} for k in res}
     for s, g in grids.items():
         c = COST.get(s, DEFAULT_COST)
-        res["noise"][s], t1, w1 = noise_area(g, c)
+        idx = pd.to_datetime(g["close"].index)
+        reg = (mkt_days.reindex(idx).fillna(False).values if mkt_days is not None else market_regime(g))
+        for k, (_, kw) in VARIANTS.items():
+            if kw.get("liquid") and s not in liquid:
+                continue
+            r, t, w = noise_area(g, c, ema=kw.get("ema", False), persist=kw.get("persist", False),
+                                 regime=reg if kw.get("regime") else None)
+            res[k][s], counts[k][s] = r, (t, w)
         res["lhh"][s], t2, w2 = last_half_hour(g, c)
+        counts["lhh"][s] = (t2, w2)
         cl = g["close"].iloc[:, -1]
-        res["hold"][s] = pd.Series(cl.pct_change().fillna(0).values, index=pd.to_datetime(cl.index))
-        counts[s] = (t1, w1, t2, w2)
-    names = {"noise": "منطقة الضجيج (Zarattini)", "lhh": "آخر نص ساعة (Gao)", "hold": "شراء واحتفاظ"}
+        res["hold"][s] = pd.Series(cl.pct_change().fillna(0).values, index=idx)
+        print("  ✓", s, flush=True)
+    names = {k: v[0] for k, v in VARIANTS.items()}
+    names.update({"lhh": "آخر نص ساعة (Gao)", "hold": "شراء واحتفاظ (نفس الأدوات)"})
     all_days = sorted(set().union(*[set(r.index) for r in res["hold"].values()]))
     mid = all_days[len(all_days) // 2]
-    halves = [("النص الأول", all_days[0], mid), ("النص الثاني", mid, all_days[-1] + pd.Timedelta(days=1))]
-    L = [f"# مضاربة يومية حلال من الأبحاث — {datetime.now(NY):%Y-%m-%d}", "",
+    halves = [("النص الأول", all_days[0], mid), ("النص الثاني (الأحدث)", mid, all_days[-1] + pd.Timedelta(days=1))]
+    L = [f"# مضاربة يومية حلال من الأبحاث + تحسينات GitHub — {datetime.now(NY):%Y-%m-%d}", "",
          f"آخر {YEARS:g} سنين بيانات دقيقة · شراء فقط · بدون رافعة · كل شي يتقفل قبل الإغلاق · "
          f"تكاليف {DEFAULT_COST * 100:.2f}% لكل اتجاه للأسهم و{COST['SPUS'] * 100:.2f}% لـ SPUS", "",
-         "المحفظة = نفس المبلغ لكل أداة. الحكم: لازم المحفظة تربح بعد التكاليف بشارب فوق 0.5 في النصين.", ""]
+         f"الأدوات: {', '.join(grids)} · أكبر 6 سيولة: {', '.join(sorted(liquid))}", "",
+         "التحسينات من مستودعات GitHub اللي أعادت اختبار البحث: فلتر EMA100 وتأكيد الخروج (blackswan-quants). "
+         "ومن شغلنا: التداول بس والسوق فوق متوسط 200 يوم، وحصر الأدوات بالأعلى سيولة (الربح بالصفقة صغير "
+         "~2–3 نقاط أساس حسب giovannibrusco، فالتكلفة تفرق).", "",
+         "الحكم: لازم المحفظة تربح بعد التكاليف بشارب فوق 0.5 في النصين — والنص الثاني هو الأهم "
+         "لأن الأبحاث لقت إن الميزة ضعفت بعد 2024.", ""]
     verdict = []
     for label, a, b in halves:
         L += [f"## {label}: {a} → {b - pd.Timedelta(days=1):%Y-%m-%d}", "",
-              "| الاستراتيجية | عائد سنوي | أكبر نزول | شارب |", "|---|---|---|---|"]
-        for k in ("noise", "lhh", "hold"):
+              "| الاستراتيجية | عائد سنوي | أكبر نزول | شارب | أيام فيها صفقة |", "|---|---|---|---|---|"]
+        for k in res:
             port = pd.DataFrame(res[k]).fillna(0)
             port = port[(port.index >= pd.Timestamp(a)) & (port.index < pd.Timestamp(b))].mean(axis=1)
             s_ = stats(port)
-            L.append(f"| {names[k]} — المحفظة | {pct(s_['CAGR'])} | {pct(s_['MaxDD'])} | {s_['Sharpe']:.2f} |")
+            active = f"{(port != 0).mean():.0%}" if k != "hold" else "—"
+            L.append(f"| {names[k]} | {pct(s_['CAGR'])} | {pct(s_['MaxDD'])} | {s_['Sharpe']:.2f} | {active} |")
             if k != "hold":
                 verdict.append((k, label, s_))
         L.append("")
-    L += ["## كل أداة لحالها (الفترة كاملة)", "",
-          "| الأداة | الضجيج: عائد | شارب | صفقات | نسبة ربح | آخر نص ساعة: عائد | شارب | شراء واحتفاظ: عائد |",
-          "|---|---|---|---|---|---|---|---|"]
+    L += ["## كل أداة لحالها — أفضل نسخة blackswan (الفترة كاملة)", "",
+          "| الأداة | عائد | شارب | صفقات | نسبة ربح | شراء واحتفاظ |", "|---|---|---|---|---|---|"]
     for s in grids:
-        a1, a2, h = stats(res["noise"][s]), stats(res["lhh"][s]), stats(res["hold"][s])
-        t1, w1, t2, w2 = counts[s]
-        L.append(f"| {s} | {pct(a1['CAGR'])} | {a1['Sharpe']:.2f} | {t1} | {w1 / max(t1, 1):.0%} | "
-                 f"{pct(a2['CAGR'])} | {a2['Sharpe']:.2f} | {pct(h['CAGR'])} |")
+        a1, h = stats(res["both"][s]), stats(res["hold"][s])
+        t1, w1 = counts["both"][s]
+        L.append(f"| {s} | {pct(a1['CAGR'])} | {a1['Sharpe']:.2f} | {t1} | {w1 / max(t1, 1):.0%} | {pct(h['CAGR'])} |")
     L += ["", "## الحكم", ""]
-    for k in ("noise", "lhh"):
+    for k in res:
+        if k == "hold":
+            continue
         ok = all(s_["CAGR"] > 0 and s_["Sharpe"] > 0.5 for kk, _, s_ in verdict if kk == k)
         L.append(f"- {names[k]}: " + ("✅ ربحت بعد التكاليف في النصين" if ok else "❌ ما ثبتت في النصين"))
     L += ["", "⚠️ البحث الأصلي يبيع على المكشوف ويستخدم رافعة لين 4 أضعاف — نسختنا الحلال بدونهم، "
