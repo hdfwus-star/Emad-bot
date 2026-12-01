@@ -9,10 +9,13 @@ on:
       days:
         description: "كم يوم للخلف"
         default: "180"
+      offset:
+        description: "تحقق على فترة قديمة: كم يوم نرجع (0 = تدريب عادي، 180 = الست شهور اللي قبلها)"
+        default: "0"
 permissions:
   contents: write
 concurrency:
-  group: bot
+  group: train-${{ github.event.inputs.offset || '0' }}
   cancel-in-progress: false
 jobs:
   run:
@@ -31,14 +34,15 @@ jobs:
           ALPACA_SECRET: ${{ secrets.ALPACA_SECRET }}
           SEC_USER_AGENT: ${{ secrets.SEC_USER_AGENT }}
         run: |
-          python backtest_real.py ${{ github.event.inputs.days || '180' }}
-          python ml.py
+          OFF="${{ github.event.inputs.offset || '0' }}"
+          python backtest_real.py ${{ github.event.inputs.days || '180' }} "$OFF"
+          if [ "$OFF" = "0" ]; then python ml.py; fi
       - name: Save report
         if: always()
         run: |
           git config user.name "trading-bot"
           git config user.email "bot@users.noreply.github.com"
-          git add -A backtest_report.md ml_dataset.csv ml_report.md strategy_choice.json 2>/dev/null || true
-          git add -A model.joblib 2>/dev/null || git rm -q --cached model.joblib 2>/dev/null || true
+          git add -A backtest_report.md validation_report.md ml_dataset.csv ml_report.md strategy_choice.json 2>/dev/null || true
+          if [ "${{ github.event.inputs.offset || '0' }}" = "0" ]; then git add -A model.joblib 2>/dev/null || true; fi
           git commit -m "تدريب $(date -u +%F)" || echo "nothing new"
-          git pull --rebase && git push
+          for i in 1 2 3; do git pull --rebase && git push && break; sleep 5; done

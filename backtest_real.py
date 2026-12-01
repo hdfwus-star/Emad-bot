@@ -26,6 +26,7 @@ from strategy import Settings, apply_params
 
 NY = ZoneInfo("America/New_York")
 DAYS = int(os.environ.get("BT_DAYS", "180"))
+OFFSET = int(os.environ.get("BT_OFFSET", "0"))  # >0: نختبر فترة قديمة (مثلاً 180 = من سنة لين 6 شهور قبل)
 MAX_CANDIDATES = int(os.environ.get("BT_MAX", "1500"))
 S = Settings()
 
@@ -52,11 +53,15 @@ def bars(data, symbols, tf, start, end):
     return pd.DataFrame(), "none"
 
 
+def end_time():
+    return datetime.now(NY) - timedelta(days=OFFSET, minutes=20)
+
+
 def find_gappers(trading, data):
     from alpaca.data.timeframe import TimeFrame
     from scanner import universe
     syms = universe(trading)
-    end = datetime.now(NY) - timedelta(minutes=20)
+    end = end_time()
     start = end - timedelta(days=DAYS + 45)
     frames, feed = [], None
     for i in range(0, len(syms), 1000):
@@ -72,7 +77,7 @@ def find_gappers(trading, data):
     d["avg_vol"] = g["volume"].transform(lambda v: v.shift(1).rolling(20, min_periods=10).mean())
     d["gap"] = d["open"] / d["prev_close"] - 1
     d["rvol"] = d["volume"] / d["avg_vol"]
-    cut = (datetime.now(NY) - timedelta(days=DAYS)).date()
+    cut = (end - timedelta(days=DAYS)).date()
     c = d[(d["date"] >= cut) & (d["gap"] >= 0.04) & (d["gap"] <= 0.6)
           & (d["open"].between(S.min_price, S.max_price)) & (d["avg_vol"] >= 100_000)]
     # ملاحظة: شرط الحجم النسبي ينفحص لحظة الإشارة (من شمعات اليوم لين ذيك اللحظة) مو من حجم اليوم كامل،
@@ -86,7 +91,7 @@ def find_gappers(trading, data):
 def sma200_ok(data, cands):
     from alpaca.data.timeframe import TimeFrame
     syms = sorted(cands["symbol"].unique())
-    end = datetime.now(NY) - timedelta(minutes=20)
+    end = end_time()
     df, _ = bars(data, syms, TimeFrame.Day, end - timedelta(days=DAYS + 320), end)
     if df.empty:
         return cands
@@ -115,6 +120,10 @@ VARIANT_PARAMS = {
     "وقف أوسع (ATR×1.5)": {"atr_stop_mult": 1.5},
     "وقف أوسع بدون تعادل": {"atr_stop_mult": 1.5, "breakeven_r": 0},
     "اختراق فقط + وقف أوسع": {"use_pullback": False, "atr_stop_mult": 1.5},
+    # من تحليل 525 صفقة: بدون تعادل، وقف ≥ 1% وأوسع حسب السرعة، ما ندخل لاصقين في VWAP،
+    # السهم صاعد من الافتتاح بس مو طاير فوق 8%. لازم يُختبر على فترة ما انصمم عليها (BT_OFFSET)
+    "سرحان المحسّن": {"atr_stop_mult": 1.5, "breakeven_r": 0, "min_risk_pct": 0.01,
+                      "min_vwap_dist": 0.01, "min_day_change": 0.0, "max_day_change": 0.08},
     "اختراق 15د + خروج VWAP": {"use_pullback": False, "orb_stop": "low", "exit_mode": "vwap",
                                "breakeven_r": 0, "max_vwap_extension": 0.05},
     "اختراق 5د + خروج VWAP": {"use_pullback": False, "orb_minutes": 5, "orb_stop": "low",
@@ -148,7 +157,7 @@ def run_sip(data) -> pd.DataFrame:
                     (d["low"] - d["prev_close"]).abs()], axis=1).max(axis=1)
     d["atr14"] = tr.groupby(d["symbol"]).transform(lambda x: x.shift(1).rolling(14, min_periods=10).mean())
     d["avg14"] = g["volume"].transform(lambda v: v.shift(1).rolling(14, min_periods=10).mean())
-    cut = (datetime.now(NY) - timedelta(days=DAYS)).date()
+    cut = (end_time() - timedelta(days=DAYS)).date()
     c = d[(d["date"] >= cut) & (d["prev_close"] > 5) & (d["avg14"] > 1e6) & (d["atr14"] > 0.5) & (d["gap"] >= 0.02)]
     c = c.sort_values("gap", ascending=False).groupby("date").head(30)
     print(f"نسخة البحث: {len(c)} سهم-يوم مرشح", flush=True)
@@ -200,8 +209,8 @@ def run():
     cands = cands.sort_values("gap", ascending=False).head(MAX_CANDIDATES)
     shares = {sym: (sec_shares_outstanding(sym) if os.environ.get("SEC_USER_AGENT") else None)
               for sym in cands["symbol"].unique()}
-    t_start = datetime.combine(min(cands["date"]), datetime.min.time(), NY) if len(cands) else datetime.now(NY)
-    spy = spy_changes(data, t_start, datetime.now(NY) - timedelta(minutes=20))
+    t_start = datetime.combine(min(cands["date"]), datetime.min.time(), NY) if len(cands) else end_time()
+    spy = spy_changes(data, t_start, end_time())
     info = {(r.symbol, r.date): (r.gap, r.avg_vol) for r in cands.itertuples()}
     current = {}  # شمعات اليوم اللي نختبره الحين
 
@@ -258,8 +267,10 @@ def stats(t: pd.DataFrame) -> str:
 
 
 def write_report(results, feed, n):
-    L = [f"# تقرير الباك تست الحقيقي — {datetime.now(NY):%Y-%m-%d}",
-         "", f"آخر {DAYS} يوم · مصدر البيانات: **{feed.upper()}** · أيام مرشحة: {n}",
+    e = end_time()
+    period = f"من {(e - timedelta(days=DAYS)):%Y-%m-%d} لين {e:%Y-%m-%d}"
+    L = [f"# تقرير الباك تست الحقيقي — {'فترة تحقق قديمة · ' if OFFSET else ''}{datetime.now(NY):%Y-%m-%d}",
+         "", f"{period} ({DAYS} يوم) · مصدر البيانات: **{feed.upper()}** · أيام مرشحة: {n}",
          "", "التكاليف محسوبة: الأسهم الصغيرة انزلاق 0.15% دخول وخروج + 0.3% على الوقف · نسخة البحث (أسهم سيولتها عالية) 0.05% + 0.1% على الوقف.",
          "", "| النسخة | صفقات | نسبة الربح | متوسط | المجموع | أكبر نزول |", "|---|---|---|---|---|---|"]
     frames = []
@@ -284,8 +295,9 @@ def write_report(results, feed, n):
         f"⚠️ أفضل نسخة ({best_name}) قريبة من الصفر — نحتاج فلتر ذكي (التدريب)." if best["R"].mean() > -0.05 else
         "❌ كل النسخ خسرانة بعد التكاليف — نحتاج فلتر ذكي أو استراتيجية مختلفة.")
     L += ["## الحكم", "", verdict, ""]
-    open("backtest_report.md", "w", encoding="utf-8").write("\n".join(L))
-    if frames:
+    name = "validation_report.md" if OFFSET else "backtest_report.md"
+    open(name, "w", encoding="utf-8").write("\n".join(L))
+    if frames and not OFFSET:  # فترة التحقق ما تدخل في التدريب
         pd.concat(frames).round(5).to_csv("ml_dataset.csv", index=False, encoding="utf-8-sig")
     print("\n".join(L))
 
@@ -293,4 +305,6 @@ def write_report(results, feed, n):
 if __name__ == "__main__":
     if len(sys.argv) > 1:
         DAYS = int(sys.argv[1])
+    if len(sys.argv) > 2:
+        OFFSET = int(sys.argv[2])
     run()

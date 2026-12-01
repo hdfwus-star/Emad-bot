@@ -39,6 +39,9 @@ class Settings:
     orb_stop: str = "half"             # "half" = نص النطاق (سرحان) · "low" = قاع النطاق
     exit_mode: str = "target"          # "target" هدف ثابت · "vwap" نطلع إذا قفل تحت VWAP · "ema9" وقف متحرك أسرع (متوسط 9 شمعات)
     breakeven_r: float = 1.0           # ننقل الوقف للدخول عند هالربح (0 = لا)
+    min_vwap_dist: float = 0.0         # >0: ما ندخل والسعر لاصق في VWAP (لمس الخط غالباً بداية كسره)
+    min_day_change: float = -1.0       # السهم لازم يكون صاعد من افتتاح اليوم بهالنسبة على الأقل
+    max_day_change: float = 9.0        # وما يكون طار من الافتتاح أكثر من كذا (فات الوقت)
     # الأوقات بتوقيت نيويورك (البوت يحوّل تلقائياً، ما يهمك فرق التوقيت الصيفي)
     open_window: tuple = (time(9, 45), time(10, 30))
     close_window: tuple = (time(15, 0), time(15, 50))
@@ -174,6 +177,12 @@ def check_signal(symbol: str, bars: pd.DataFrame, s: Settings,
         return None
     # قاعدة 3: بعيد عن VWAP -> ننتظر
     if (close - vwap) / vwap > s.max_vwap_extension:
+        return None
+    # تعديلات "سرحان المحسّن" (مبنية على 525 صفقة)
+    if (close - vwap) / vwap < s.min_vwap_dist:
+        return None
+    day_chg = close / float(df["open"].iloc[0]) - 1
+    if not (s.min_day_change < day_chg <= s.max_day_change):
         return None
 
     a = atr(df) if s.atr_stop_mult > 0 else 0.0
