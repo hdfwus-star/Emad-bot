@@ -48,4 +48,4 @@ jobs:
           git config user.email "bot@users.noreply.github.com"
           git add -f bot.log trades.csv daily.csv halal_cache.json rejections.csv 2>/dev/null || true
           git commit -m "نتائج $(date -u +%F' '%H:%M)" || echo "nothing new"
-          for i in 1 2 3; do git pull --rebase && git push && break; sleep 5; done
+          for i in 1 2 3; do git pull --rebase -X theirs && git push && break; git rebase --abort 2>/dev/null; sleep 5; done

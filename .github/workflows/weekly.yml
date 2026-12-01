@@ -38,4 +38,4 @@ jobs:
           git config user.email "bot@users.noreply.github.com"
           git add -f weekly_report.md 2>/dev/null || true
           git commit -m "التقرير الأسبوعي $(date -u +%F)" || echo "nothing new"
-          for i in 1 2 3; do git pull --rebase && git push && break; sleep 5; done
+          for i in 1 2 3; do git pull --rebase -X theirs && git push && break; git rebase --abort 2>/dev/null; sleep 5; done

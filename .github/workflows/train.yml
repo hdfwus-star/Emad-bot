@@ -42,7 +42,7 @@ jobs:
         run: |
           git config user.name "trading-bot"
           git config user.email "bot@users.noreply.github.com"
-          git add -A backtest_report.md validation_report.md ml_dataset.csv ml_report.md strategy_choice.json halal_backtest.json 2>/dev/null || true
+          git add -A backtest_report.md validation_report.md ml_dataset.csv ml_report.md strategy_choice.json halal_backtest.json halal_backtest_old.json 2>/dev/null || true
           if [ "${{ github.event.inputs.offset || '0' }}" = "0" ]; then git add -A model.joblib 2>/dev/null || true; fi
           git commit -m "تدريب $(date -u +%F)" || echo "nothing new"
-          for i in 1 2 3; do git pull --rebase && git push && break; sleep 5; done
+          for i in 1 2 3; do git pull --rebase -X theirs && git push && break; git rebase --abort 2>/dev/null; sleep 5; done

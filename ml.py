@@ -109,7 +109,7 @@ def run(path="ml_dataset.csv"):
     for variant, g in df.groupby("variant"):
         ev = evaluate(g.sort_values("date"), feats)
         bt = ev["base_test"]
-        enough = len(g) >= 40 and ev["test_n"] >= 12 and variant in VARIANT_PARAMS  # ما نختار نسخة على كم صفقة محظوظة
+        enough = len(g) >= 150 and ev["test_n"] >= 40 and variant in VARIANT_PARAMS  # ما نختار نسخة على كم صفقة محظوظة
         if enough and not np.isnan(bt) and (base_best is None or bt > base_best[0]):
             base_best = (bt, variant)
         if not ev["models"]:
@@ -151,7 +151,10 @@ def run(path="ml_dataset.csv"):
         import os
         if os.path.exists("model.joblib"):
             os.remove("model.joblib")
-    json.dump(choice, open("strategy_choice.json", "w", encoding="utf-8"), ensure_ascii=False, indent=1)
+    if base_best is None and not best:
+        L += ["⚠️ ما فيه نسخة عندها صفقات كافية للحكم — خليت اختيار البوت الحالي زي ما هو.", ""]
+    else:
+        json.dump(choice, open("strategy_choice.json", "w", encoding="utf-8"), ensure_ascii=False, indent=1)
     open("ml_report.md", "w", encoding="utf-8").write("\n".join(L))
     print("\n".join(L))
 

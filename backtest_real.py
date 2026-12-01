@@ -217,7 +217,8 @@ def mark_halal(results: dict) -> dict:
             print(f"  فحص شرعي: {i + 1}/{len(syms)}", flush=True)
     ok = sum(v["halal"] for v in verdict.values())
     print(f"الفحص الشرعي: {ok} متوافق من {len(verdict)} سهم", flush=True)
-    json.dump(verdict, open("halal_backtest.json", "w", encoding="utf-8"), ensure_ascii=False, indent=0)
+    json.dump(verdict, open("halal_backtest_old.json" if OFFSET else "halal_backtest.json", "w", encoding="utf-8"),
+              ensure_ascii=False, indent=0)
     return {k: (t.assign(halal=t["symbol"].map(lambda x: verdict.get(x, {}).get("halal"))) if not t.empty else t)
             for k, t in results.items()}
 

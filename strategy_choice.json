@@ -1,7 +1,13 @@
 {
- "variant": "وقف أوسع (ATR×1.5)",
+ "variant": "سرحان المحسّن",
  "params": {
-  "atr_stop_mult": 1.5
+  "atr_stop_mult": 1.5,
+  "breakeven_r": 0,
+  "min_risk_pct": 0.01,
+  "min_vwap_dist": 0.01,
+  "min_day_change": 0.0,
+  "max_day_change": 0.08
  },
- "base_test_avg": 0.359
+ "note": "الأقرب للتعادل على 12 شهر (+11.5R ثم −12.0R على 461 صفقة). ما فيه نسخة أثبتت ربح ثابت — هذا لجمع بيانات تجريبية بس.",
+ "ml": false
 }
