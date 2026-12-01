@@ -187,6 +187,41 @@ def run_sip(data) -> pd.DataFrame:
     return t
 
 
+def mark_halal(results: dict) -> dict:
+    """
+    الفحص الشرعي لكل سهم دخله الباك تست (نفس halal.py اللي يستخدمه البوت الحي).
+    ملاحظة: يستخدم آخر قوائم مالية في SEC، مو القوائم وقت الصفقة (تقريب).
+    """
+    if not os.environ.get("SEC_USER_AGENT"):
+        return results
+    import json
+    from halal import screen
+    frames = [t for t in results.values() if not t.empty]
+    if not frames:
+        return results
+    allt = pd.concat(frames)
+    counts = allt.groupby("symbol").size().sort_values(ascending=False)
+    syms = list(counts.index[:int(os.environ.get("BT_HALAL_MAX", "800"))])
+    verdict = {}
+    for i, sym in enumerate(syms):
+        px = float(allt.loc[allt["symbol"] == sym, "entry"].median())
+        sh = allt.loc[allt["symbol"] == sym, "shares"].dropna()
+        if sh.empty:
+            from guards import sec_shares_outstanding
+            sh_v = sec_shares_outstanding(sym)
+        else:
+            sh_v = float(sh.iloc[0])
+        r = screen(sym, px, sh_v)
+        verdict[sym] = {"halal": bool(r["halal"]), "reason": r["reason"]}
+        if (i + 1) % 100 == 0:
+            print(f"  فحص شرعي: {i + 1}/{len(syms)}", flush=True)
+    ok = sum(v["halal"] for v in verdict.values())
+    print(f"الفحص الشرعي: {ok} متوافق من {len(verdict)} سهم", flush=True)
+    json.dump(verdict, open("halal_backtest.json", "w", encoding="utf-8"), ensure_ascii=False, indent=0)
+    return {k: (t.assign(halal=t["symbol"].map(lambda x: verdict.get(x, {}).get("halal"))) if not t.empty else t)
+            for k, t in results.items()}
+
+
 def spy_changes(data, start, end):
     """تغير SPY من افتتاح اليوم لكل شمعة 5 دقايق — اتجاه السوق كامل."""
     from alpaca.data.timeframe import TimeFrame, TimeFrameUnit
@@ -254,6 +289,7 @@ def run():
         results[SIP_NAME] = run_sip(data)
     except Exception as e:
         print("⚠️ نسخة البحث تعطلت:", e)
+    results = mark_halal(results)
     write_report(results, feed, len(cands))
 
 
@@ -279,14 +315,23 @@ def write_report(results, feed, n):
         if not t.empty:
             frames.append(t.assign(variant=name))
     L.append("")
+    if any("halal" in t for t in results.values()):
+        L += ["### 🕌 نفس الجدول على الأسهم المتوافقة شرعاً فقط (اللي البوت الحي يتداولها)", "",
+              "| النسخة | صفقات | نسبة الربح | متوسط | المجموع | أكبر نزول |", "|---|---|---|---|---|---|"]
+        for name, t in results.items():
+            if "halal" in t:
+                L.append(f"| {name} " + stats(t[t["halal"] == True]))
+        L.append("")
     for name, t in results.items():
         if t.empty:
             continue
         L.append(f"**{name}** حسب الإعداد وحسب الـ Float:")
         for setup, g in t.groupby("setup"):
             L.append(f"- {setup}: " + stats(g).replace("|", " ").strip())
-        small = t[t["shares"].fillna(1e12) < S.max_float]
+        small = t[t["shares"].fillna(1e12) < 20_000_000]
         L.append(f"- أسهم < 20 مليون فقط: " + stats(small).replace("|", " ").strip())
+        if "halal" in t:
+            L.append(f"- 🕌 الأسهم المتوافقة شرعاً فقط: " + stats(t[t["halal"] == True]).replace("|", " ").strip())
         L.append("")
     best_name, best = max(((k, v) for k, v in results.items() if not v.empty), key=lambda kv: kv[1]["R"].mean(),
                           default=(None, pd.DataFrame()))

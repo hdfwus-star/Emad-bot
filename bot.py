@@ -44,8 +44,8 @@ from collections import Counter
 
 import numpy as np
 
-from strategy import (Settings, apply_params, check_signal, features, position_size, trail_line,
-                      screen_reason)
+from strategy import (Settings, apply_params, check_signal, features, match_screen, position_size,
+                      trail_line)
 
 # ====================== الإعدادات ======================
 PAPER = os.environ.get("LIVE", "") != "YES"  # تجريبي دائماً إلا إذا كتبت LIVE=YES بنفسك
@@ -66,7 +66,8 @@ LIMITS = {                   # مدير المخاطر: آخر بوابة قبل
 }
 DAILY_LOSS_LIMIT = 0.02      # إذا خسر 2% باليوم يوقف لين بكرة
 MAX_OPEN_POSITIONS = 2
-WATCHLIST_SIZE = 8           # كم سهم يراقب بعد الفلترة
+WATCHLIST_SIZE = 15          # كم سهم يراقب بعد الفلترة (مرتبة بالفجوة مثل الباك تست)
+USE_MONTE_CARLO = False      # آلة الزمن: ما انجربت في الباك تست، فمطفية عشان البوت يطابق الاختبار
 BASE = Path(__file__).parent
 NY = ZoneInfo("America/New_York")
 # =======================================================
@@ -266,15 +267,14 @@ def build_watchlist() -> list:
         if bars.empty:
             continue
         price = float(bars["close"].iloc[-1])
+        open_px = float(bars["open"].iloc[0])
         sma200, avg_vol, prev_close = daily_context(sym)
-        rvol = relative_volume(sym, float(bars["volume"].sum()), avg_vol)
-        change = (price - prev_close) / prev_close if prev_close else 0
-        fl = get_float(sym)
-        why = screen_reason(fl, rvol, price, S, change, sma200, days_to_earnings(sym))
+        gap = open_px / prev_close - 1 if prev_close else 0.0
+        why = match_screen(gap, open_px, avg_vol, sma200, S)
         if why:
             REJECTS[why] += 1
             continue
-        shares = sec_shares_outstanding(sym) or fl
+        shares = sec_shares_outstanding(sym) or get_float(sym) or 0
         if not is_halal(sym, price, shares, log):
             REJECTS["غير متوافق شرعياً"] += 1
             continue
@@ -284,8 +284,8 @@ def build_watchlist() -> list:
             log.info("🚫 %s مرفوض من إفصاحات SEC: %s", sym, " | ".join(flags))
             continue
         symbol_settings(sym)
-        picked.append((rvol, sym))
-        log.info("✅ %s  سعر=%.2f  RVOL=%.1f  Float=%.1fM", sym, price, rvol, fl / 1e6)
+        picked.append((gap, sym))
+        log.info("✅ %s  سعر=%.2f  فجوة=%+.1f%%  أسهم=%.0fM", sym, price, gap * 100, shares / 1e6)
     picked.sort(reverse=True)
     return [s for _, s in picked[:WATCHLIST_SIZE]]
 
@@ -416,9 +416,9 @@ def daily_report(start_equity: float, trades_today: int):
     log.info("📊 تقرير اليوم: %+.2f$ (%+.2f%%) من %d صفقات", pnl, pnl / start_equity * 100, trades_today)
     if REJECTS:
         journal({"التاريخ": datetime.now(NY).strftime("%Y-%m-%d"),
-                 **{k: REJECTS.get(k, 0) for k in ("Float غير معروف", "Float كبير", "السعر خارج النطاق",
-                    "حجم التداول ضعيف", "اليوم أحمر", "تحت متوسط 200 يوم", "أرباح خلال 3 أيام",
-                    "غير متوافق شرعياً", "إفصاح خطير في SEC", "النموذج رفض الصفقة")}}, "rejections.csv")
+                 **{k: REJECTS.get(k, 0) for k in ("فجوة الافتتاح خارج 4–60%", "السعر خارج النطاق",
+                    "سيولة ضعيفة", "تحت متوسط 200 يوم", "غير متوافق شرعياً", "إفصاح خطير في SEC",
+                    "حجم التداول ضعيف لحظة الإشارة", "النموذج رفض الصفقة")}}, "rejections.csv")
         log.info("🔍 أسباب الرفض اليوم: %s", dict(REJECTS.most_common()))
     notify(f"📊 تقرير اليوم: {pnl:+.2f}$ ({pnl / start_equity * 100:+.2f}%) · صفقات اليوم: {trades_today}\n"
            f"الرصيد: {end_equity:,.2f}$")
@@ -494,16 +494,23 @@ def run():
             if bars.empty or last_bar_seen.get(sym) == bars.index[-1]:
                 continue
             last_bar_seen[sym] = bars.index[-1]
-            sym_s = symbol_settings(sym) or S
+            sym_s = S  # نفس النسخة للكل (فلتر StockEdge انشال)
             sig = check_signal(sym, bars, sym_s, orb_already_taken=sym in orb_taken)
             if not sig:
+                continue
+            # الحجم النسبي لحظة الإشارة — نفس حساب الباك تست
+            _, _avg, _ = daily_context(sym)
+            rv_now = relative_volume(sym, float(bars["volume"].sum()), _avg)
+            if rv_now < S.min_rvol:
+                REJECTS["حجم التداول ضعيف لحظة الإشارة"] += 1
+                log.info("⏭️ %s: إشارة %s بس الحجم النسبي %.1f أقل من %.1f", sym, sig.setup, rv_now, S.min_rvol)
                 continue
             if not ml_approves(sym, bars, sig):
                 REJECTS["النموذج رفض الصفقة"] += 1
                 continue
             # آلة الزمن: نحاكي 2,000 جلسة للصفقة من الحين لين الإغلاق
             bars_left = int((datetime.combine(now.date(), S.flatten_at, NY) - now).total_seconds() // 300)
-            hist = _history.get(sym)
+            hist = _history.get(sym) if USE_MONTE_CARLO else None
             if hist is not None:
                 mc = monte_carlo(hist, sig.entry, sig.stop, sig.target, bars_left)
                 log.info("🎲 %s: هدف %.0f%% / وقف %.0f%% / متوقع %+.2fR",

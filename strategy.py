@@ -131,6 +131,23 @@ def screen_reason(float_shares: Optional[float], rvol: float, price: float, s: S
     return ""
 
 
+def match_screen(open_gap: float, open_price: float, avg_vol: float, sma200: Optional[float],
+                 s: Settings) -> str:
+    """
+    نفس فلتر الباك تست بالضبط (backtest_real.find_gappers + sma200_ok) — عشان البوت الحي
+    يتداول نفس الأسهم اللي انختبرت. الحجم النسبي ينفحص لحظة الإشارة، مو هنا.
+    """
+    if not (0.04 <= open_gap <= 0.60):
+        return "فجوة الافتتاح خارج 4–60%"
+    if not (s.min_price <= open_price <= s.max_price):
+        return "السعر خارج النطاق"
+    if avg_vol < 100_000:
+        return "سيولة ضعيفة"
+    if sma200 is not None and open_price <= sma200:
+        return "تحت متوسط 200 يوم"
+    return ""
+
+
 def passes_screen(*args, **kwargs) -> bool:
     return screen_reason(*args, **kwargs) == ""
 

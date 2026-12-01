@@ -36,7 +36,7 @@ jobs:
           TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
         run: |
           if [ "${{ github.event.schedule }}" = "5 13 * * 1-5" ] || [ "${{ github.event.schedule }}" = "5 14 * * 1-5" ]; then
-            export START_WINDOW="08:50-09:40"; export RUN_UNTIL="14:15"
+            export START_WINDOW="08:50-09:40"; export RUN_UNTIL="14:40"
           elif [ -n "${{ github.event.schedule }}" ]; then
             export START_WINDOW="14:20-15:00"
           fi

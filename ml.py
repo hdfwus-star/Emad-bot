@@ -94,8 +94,13 @@ def run(path="ml_dataset.csv"):
     df["date"] = pd.to_datetime(df["date"]).dt.date
     feats = [c for c in df.columns if c.startswith("f_") and c != "f_news"]
     df = df.dropna(subset=feats + ["R"])
+    halal_note = "كل الأسهم"
+    if "halal" in df.columns:
+        h = df[df["halal"] == True]
+        if len(h) >= 300:  # البوت الحي ما يتداول إلا الحلال — فنتدرب ونختار عليها
+            df, halal_note = h, "الأسهم المتوافقة شرعاً فقط"
     L = [f"# تقرير التدريب — {datetime.now():%Y-%m-%d}", "",
-         f"صفقات للتدريب: **{len(df)}** · خصائص: {len(feats)}", "",
+         f"صفقات للتدريب: **{len(df)}** ({halal_note}) · خصائص: {len(feats)}", "",
          "التدريب على أول 70% من الأيام، والاختبار على آخر 30% (أيام ما شافها النموذج).", "",
          "| النسخة | صفقات الاختبار | متوسط بدون فلتر | النموذج | صفقات بعد الفلتر | نسبة الربح | متوسط بعد الفلتر | AUC |",
          "|---|---|---|---|---|---|---|---|"]
