@@ -5,6 +5,13 @@
   A) زخم قمة 52 أسبوع (George & Hwang 2004): آخر كل شهر نمسك أقرب الأسهم من قمتها السنوية
   B) اختراق قمة 52 أسبوع بحجم عالي، ووقف متحرك 3×ATR
   C) RSI(2) لـ Connors: شراء الهبوط القوي القصير داخل اتجاه صاعد، وبيع أول ارتداد
+  D) ⭐ عماد المركّبة من أنجح المتداولين:
+     - فلتر السوق (أونيل/مينيرفيني): SPY فوق متوسط 200 الصاعد ← صفقات زخم؛ غير كذا لا
+     - المحرك A (مينيرفيني/رايان/كيل): قالب الاتجاه + نطاق ضيق + اختراق قمة 20 يوم بحجم عالي،
+       وقف قاع يوم الاختراق (أقصى 8%)، ثلث الكمية عند +2R أو بعد 5 أيام، والباقي لين يكسر متوسط 10 (كولاماغي)
+     - EP (كولاماغي): فجوة 10%+ بحجم 3×، شراء عند كسر قمة يوم الفجوة
+     - المحرك B (تاكاشي): سهم كبير نازل 10–15% تحت متوسط 25 وتحت بولينجر السفلي، خروج عند الرجوع للمتوسط
+     - حماية: مخاطرة 1% للصفقة، 6 صفقات كحد أقصى، توقف أسبوعي عند −6%، لا تعزيز على خسران
 كلها شراء فقط، وكلها تطلع كاش إذا السوق كامل (SPY) تحت متوسط 200 يوم (إلا RSI2 الأصلية).
 
 الاختبار:
@@ -52,6 +59,21 @@ def prepare(px: pd.DataFrame) -> pd.DataFrame:
     tr = pd.concat([p["high"] - p["low"], (p["high"] - c.shift()).abs(), (p["low"] - c.shift()).abs()], axis=1).max(axis=1)
     p["atr14"] = tr.rolling(14).mean()
     p["vol50"] = p["volume"].rolling(50).mean()
+    # ---- إضافات الاستراتيجية المركّبة
+    h, lo = p["high"], p["low"]
+    p["prevclose"] = c.shift()
+    p["sma10"] = c.rolling(10).mean()
+    p["sma25"] = c.rolling(25).mean()
+    p["sma150"] = c.rolling(150).mean()
+    p["sma200_1m"] = p["sma200"].shift(21)                     # عشان نعرف إن متوسط 200 صاعد
+    p["lo252"] = c.rolling(252).min()
+    p["hi20p"] = h.rolling(20).max().shift()                   # أعلى سعر في 20 يوم قبل اليوم
+    p["rng10p"] = h.rolling(10).max().shift() / lo.rolling(10).min().shift() - 1   # ضيق النطاق آخر 10 أيام
+    sd20 = c.rolling(20).std()
+    p["bbl"] = c.rolling(20).mean() - 2 * sd20                 # الخط السفلي لبولينجر
+    p["rs"] = (0.4 * (c / c.shift(63) - 1) + 0.2 * (c / c.shift(126) - 1)
+               + 0.2 * (c / c.shift(189) - 1) + 0.2 * (c / c.shift(252) - 1))   # قوة نسبية بأسلوب أونيل
+    p["dv50"] = (c * p["volume"]).rolling(50).mean()           # سيولة بالدولار
     return p
 
 
@@ -60,11 +82,15 @@ def prepare(px: pd.DataFrame) -> pd.DataFrame:
 class Config:
     name: str
     slots: int = 10
-    kind: str = "momentum"      # momentum | breakout | rsi2
+    kind: str = "momentum"      # momentum | breakout | rsi2 | hybrid
     market_filter: bool = True  # كاش إذا SPY تحت متوسط 200
+    engines: tuple = ()         # للمركّبة: "A" زخم واختراق، "EP" قفزة على خبر، "B" ارتداد تاكاشي
+    b_dev: float = -0.10        # المحرك B: كم تحت متوسط 25 يوم
 
 
-FIELDS = ["open", "close", "sma5", "sma50", "sma200", "hi252", "ret252", "rsi2", "atr14", "volume", "vol50"]
+FIELDS = ["open", "high", "low", "close", "sma5", "sma50", "sma200", "hi252", "ret252", "rsi2", "atr14",
+          "volume", "vol50", "prevclose", "sma10", "sma25", "sma150", "sma200_1m", "lo252", "hi20p", "rng10p",
+          "bbl", "rs", "dv50"]
 _panel_cache = {}
 
 
@@ -72,7 +98,8 @@ def panel(data: dict, dates) -> dict:
     """جداول عريضة (تاريخ × سهم) لكل حقل — أسرع بكثير من المرور على كل سهم كل يوم."""
     key = (id(data), len(dates))
     if key not in _panel_cache:
-        _panel_cache[key] = {f: pd.DataFrame({s: df[f] for s, df in data.items()}).reindex(dates) for f in FIELDS}
+        _panel_cache[key] = {f: pd.DataFrame({s: df[f] for s, df in data.items()}).reindex(dates).astype("float32")
+                             for f in FIELDS}
     return _panel_cache[key]
 
 
@@ -81,6 +108,8 @@ def simulate(data: dict, spy: pd.DataFrame, cfg: Config, start=None, end=None):
     data: {symbol: prepared DataFrame}. يرجع (منحنى الرصيد اليومي، قائمة الصفقات).
     كل الإشارات من إغلاق اليوم، والتنفيذ بافتتاح اليوم اللي بعده.
     """
+    if cfg.kind == "hybrid":
+        return simulate_hybrid(data, spy, cfg, start, end)
     all_dates = spy.index
     P = panel(data, all_dates)
     syms = np.array(P["close"].columns)
@@ -164,6 +193,204 @@ def simulate(data: dict, spy: pd.DataFrame, cfg: Config, start=None, end=None):
                     ok = (C > A["sma200"][i]) & (C < A["sma5"][i]) & (r2 < 10)
                     order = np.argsort(np.where(ok, r2, np.inf))
                     pending_buy = [syms[j] for j in order[:cfg.slots * 2] if ok[j] and syms[j] not in pos]
+    eq = pd.Series(dict(curve))
+    return eq, pd.DataFrame(trades)
+
+
+# ================================================================ الاستراتيجية المركّبة (عماد)
+H = dict(
+    max_pos=6,            # أقصى صفقات مفتوحة
+    risk_a=0.01,          # مخاطرة صفقة الزخم/الخبر من الحساب
+    risk_b=0.005,         # مخاطرة صفقة الارتداد (نص)
+    max_pos_pct=0.20,     # أقصى قيمة للصفقة من الحساب (بدون رافعة)
+    max_stop=0.08,        # أبعد وقف للاختراق 8%
+    min_stop=0.02,        # أقرب وقف 2% (عشان ما يضربه التذبذب العادي)
+    ep_max_stop=0.10,     # أبعد وقف للقفزة على خبر
+    stop_slip=0.001,      # انزلاق إضافي عند ضرب الوقف
+    tight=0.12,           # نطاق آخر 10 أيام أضيق من 12%
+    vol_break=1.5,        # حجم يوم الاختراق ≥ 1.5× المتوسط
+    rs_pct=0.70,          # قوة نسبية: أقوى 30%
+    ep_gap=0.10, ep_vol=3.0,
+    b_top=200,            # المحرك B على أعلى 200 سهم سيولة فقط (الكبار)
+    b_days=10, b_atr=2.5,
+    week_dd=-0.06,        # إذا نزل الحساب 6% بالأسبوع: لا صفقات جديدة لين الأسبوع الجاي
+)
+
+
+def simulate_hybrid(data: dict, spy: pd.DataFrame, cfg: Config, start=None, end=None):
+    """
+    فلتر السوق (أونيل/مينيرفيني) + المحرك A (قالب الاتجاه + اختراق، خروج كولاماغي) + EP (قفزة على خبر)
+    + المحرك B (ارتداد تاكاشي للمتوسط). الإشارات بالإغلاق، والوقف والهدف يُفحصان داخل اليوم من القمة والقاع.
+    """
+    all_dates = spy.index
+    P = panel(data, all_dates)
+    syms = np.array(P["close"].columns)
+    A = {f: P[f].values for f in FIELDS}
+    rs_rank = P["rs"].rank(axis=1, pct=True).values
+    dv_rank = P["dv50"].rank(axis=1, ascending=False).values
+    sc = spy["close"]
+    s200 = sc.rolling(200).mean()
+    mkt_up = ((sc > s200) & (s200 > s200.shift(21))).values
+    idx = np.arange(len(all_dates))
+    if start:
+        idx = idx[all_dates[idx] >= pd.Timestamp(start)]
+    if end:
+        idx = idx[all_dates[idx] < pd.Timestamp(end)]
+    col = {s: j for j, s in enumerate(syms)}
+    eng = set(cfg.engines)
+    cash, pos, trades, curve = 1.0, {}, [], []
+    pend_in, pend_out = [], {}          # pend_out: sym -> "all" | "partial"
+    week, week_eq, blocked = None, 1.0, False
+
+    def equity():
+        return cash + sum(p["sh"] * p["last"] for p in pos.values())
+
+    def sell(sym, frac, px, d):
+        nonlocal cash
+        p = pos[sym]
+        q = p["sh"] if frac >= 1 else p["sh0"] * frac
+        q = min(q, p["sh"])
+        cash += q * px
+        p["sh"] -= q
+        p["proceeds"] += q * px
+        if p["sh"] <= 1e-12:
+            pos.pop(sym)
+            cost = p["sh0"] * p["entry"]
+            trades.append({"symbol": sym, "engine": p["eng"], "in": p["day"], "out": d,
+                           "ret": p["proceeds"] / cost - 1,
+                           "R": (p["proceeds"] - cost) / (p["sh0"] * p["R"]) if p["R"] > 0 else 0, "days": p["n"]})
+
+    for k, i in enumerate(idx):
+        d = all_dates[i]
+        O, Hh, Lw, C = A["open"][i], A["high"][i], A["low"][i], A["close"][i]
+        wk = d.isocalendar()[:2]
+        if wk != week:
+            week, week_eq, blocked = wk, equity(), False
+
+        # 1) الخروج المعلّق بافتتاح اليوم
+        for sym, what in list(pend_out.items()):
+            if sym in pos and not np.isnan(O[col[sym]]):
+                p = pos[sym]
+                sell(sym, 1 / 3 if what == "partial" else 1, O[col[sym]] * (1 - COST), d)
+                if what == "partial" and sym in pos:
+                    p["partial"], p["stop"] = True, max(p["stop"], p["entry"])   # الباقي على التعادل
+        pend_out = {}
+
+        # 2) الدخول المعلّق
+        for o in pend_in:
+            sym, j = o["sym"], col[o["sym"]]
+            if blocked or len(pos) >= H["max_pos"] or sym in pos or np.isnan(O[j]) or O[j] <= 0:
+                continue
+            if o["type"] == "stop":                       # أمر شراء عند كسر قمة يوم الخبر
+                if Hh[j] < o["trigger"]:
+                    continue
+                px = max(O[j], o["trigger"]) * (1 + COST)
+            else:
+                px = O[j] * (1 + COST)
+            if o["eng"] == "B":
+                stop = px - H["b_atr"] * o["atr"]
+            else:
+                stop = max(o["siglow"], px * (1 - (H["ep_max_stop"] if o["eng"] == "EP" else H["max_stop"])))
+                stop = min(stop, px * (1 - H["min_stop"]))
+            rps = px - stop
+            if rps <= 0:
+                continue
+            eq_now = equity()
+            risk = H["risk_b"] if o["eng"] == "B" else H["risk_a"]
+            if o["eng"] == "B" and not mkt_up[i - 1 if i else 0]:
+                risk /= 2                                  # السوق نازل: الارتداد بحجم أصغر
+            sh = min(eq_now * risk / rps, eq_now * H["max_pos_pct"] / px, cash / px)
+            if sh * px < eq_now * 0.01:
+                continue
+            cash -= sh * px
+            pos[sym] = {"sh": sh, "sh0": sh, "entry": px, "stop": stop, "R": rps, "eng": o["eng"],
+                        "day": d, "n": 0, "last": px, "partial": False, "proceeds": 0.0}
+        pend_in = []
+
+        # 3) داخل اليوم: الوقف ثم الهدف (الوقف أول — افتراض متحفظ)
+        for sym in list(pos):
+            p, j = pos[sym], col[sym]
+            if np.isnan(Lw[j]):
+                continue
+            if Lw[j] <= p["stop"]:
+                fill = min(O[j], p["stop"]) if p["day"] != d else p["stop"]
+                sell(sym, 1, fill * (1 - COST - H["stop_slip"]), d)
+                continue
+            if p["eng"] in ("A", "EP") and not p["partial"]:
+                tgt = p["entry"] + 2 * p["R"]
+                if Hh[j] >= tgt:
+                    sell(sym, 1 / 3, max(O[j] if p["day"] != d else tgt, tgt) * (1 - COST), d)
+                    if sym in pos:
+                        p["partial"], p["stop"] = True, max(p["stop"], p["entry"])
+
+        # 4) تقييم الإغلاق
+        for sym, p in pos.items():
+            c = C[col[sym]]
+            if not np.isnan(c):
+                p["last"] = c
+                p["n"] += 1
+        eq_c = equity()
+        curve.append((d, eq_c))
+        if eq_c / week_eq - 1 <= H["week_dd"]:
+            blocked = True
+
+        # 5) إدارة الصفقات بالإغلاق
+        for sym, p in pos.items():
+            j = col[sym]
+            if p["eng"] == "B":
+                if C[j] >= A["sma25"][i, j] or p["n"] >= H["b_days"]:
+                    pend_out[sym] = "all"
+            elif not p["partial"] and p["n"] >= 5 and C[j] > p["entry"]:
+                pend_out[sym] = "partial"                  # كولاماغي: جزء بعد 3–5 أيام
+            elif p["partial"] and C[j] < A["sma10"][i, j]:
+                pend_out[sym] = "all"                      # الباقي يمشي لين يكسر متوسط 10
+
+        # 6) إشارات جديدة
+        if blocked:
+            continue
+        free = H["max_pos"] - len(pos) + len(pend_out)
+        if free <= 0:
+            continue
+        held = set(pos)
+        with np.errstate(invalid="ignore", divide="ignore"):
+            cands = []
+            if mkt_up[i] or not cfg.market_filter:
+                if "A" in eng:
+                    tpl = ((C > A["sma150"][i]) & (C > A["sma200"][i]) & (A["sma150"][i] > A["sma200"][i])
+                           & (A["sma200"][i] > A["sma200_1m"][i]) & (A["sma50"][i] > A["sma150"][i])
+                           & (C > A["sma50"][i]) & (C >= 1.3 * A["lo252"][i]) & (C >= 0.75 * A["hi252"][i])
+                           & (rs_rank[i] >= H["rs_pct"]))
+                    brk = ((A["rng10p"][i] <= H["tight"]) & (C > A["hi20p"][i])
+                           & (A["volume"][i] >= H["vol_break"] * A["vol50"][i]))
+                    ok = tpl & brk
+                    for j in np.argsort(-np.where(ok, rs_rank[i], -np.inf)):
+                        if not ok[j]:
+                            break
+                        cands.append({"sym": syms[j], "eng": "A", "type": "open", "siglow": float(Lw[j])})
+                if "EP" in eng:
+                    gap = O / A["prevclose"][i] - 1
+                    ok = ((gap >= H["ep_gap"]) & (A["volume"][i] >= H["ep_vol"] * A["vol50"][i])
+                          & (C >= O) & (C > A["sma50"][i]))
+                    for j in np.argsort(-np.where(ok, gap, -np.inf)):
+                        if not ok[j]:
+                            break
+                        cands.append({"sym": syms[j], "eng": "EP", "type": "stop",
+                                      "trigger": float(Hh[j]), "siglow": float(Lw[j])})
+            if "B" in eng:
+                dev = C / A["sma25"][i] - 1
+                ok = (dev <= cfg.b_dev) & (C < A["bbl"][i]) & (dv_rank[i] <= H["b_top"])
+                for j in np.argsort(np.where(ok, dev, np.inf)):
+                    if not ok[j]:
+                        break
+                    cands.append({"sym": syms[j], "eng": "B", "type": "open", "atr": float(A["atr14"][i, j])})
+        seen = set()
+        for c_ in cands:
+            if c_["sym"] in held or c_["sym"] in seen:
+                continue
+            seen.add(c_["sym"])
+            pend_in.append(c_)
+            if len(pend_in) >= free * 2:
+                break
     eq = pd.Series(dict(curve))
     return eq, pd.DataFrame(trades)
 
@@ -269,6 +496,12 @@ CONFIGS = [
     Config("اختراق قمة 52 أسبوع + وقف متحرك", 10, "breakout"),
     Config("RSI(2) الأصلية", 10, "rsi2", market_filter=False),
     Config("RSI(2) + فلتر السوق", 10, "rsi2", market_filter=True),
+    # ---- المركّبة من الخبراء (مينيرفيني/رايان/كيل/كولاماغي + تاكاشي)
+    Config("⭐ عماد المركّبة (زخم + خبر + ارتداد)", kind="hybrid", engines=("A", "EP", "B")),
+    Config("المحرك A: قالب الاتجاه + اختراق", kind="hybrid", engines=("A",)),
+    Config("A + القفزة على خبر", kind="hybrid", engines=("A", "EP")),
+    Config("المحرك B: ارتداد تاكاشي (−10%)", kind="hybrid", engines=("B",)),
+    Config("المحرك B: ارتداد تاكاشي (−15%)", kind="hybrid", engines=("B",), b_dev=-0.15),
 ]
 
 
@@ -284,7 +517,7 @@ def run():
          f"أسهم حلال سيولتها عالية: **{len(data)}** · تكاليف 0.05% بكل اتجاه · دخول وخروج بافتتاح اليوم التالي", "",
          "⚠️ الأسهم مختارة من الموجودة والسائلة اليوم وبالفحص الشرعي الحالي — هذا يجمّل النتائج شوي، "
          "فالمقياس الحقيقي هو: هل تتفوق على SPUS (صندوق المؤشر الحلال)؟", ""]
-    summary = {}
+    summary, breakdown, all_trades = {}, [], []
     for label, a, b in periods:
         L += [f"## {label}: {a} → {b or 'اليوم'}", "",
               "| الاستراتيجية | عائد سنوي | أكبر نزول | شارب | شهور رابحة | صفقات | نسبة الربح | متوسط الصفقة | أيام |",
@@ -305,7 +538,20 @@ def run():
                          f"{m['PosMonths']:.0%} | {m.get('Trades', 0)} | {m.get('Win', 0):.0%} | "
                          f"{pct(m.get('AvgTrade'))} | {m.get('AvgDays', 0):.0f} |")
             print(cfg.name, label, {k: round(v, 3) for k, v in m.items()}, flush=True)
+            if cfg.kind == "hybrid" and "engine" in tr:
+                if cfg.engines == ("A", "EP", "B"):
+                    for e, g in tr.groupby("engine"):
+                        breakdown.append(f"| {label} | {e} | {len(g)} | {(g['ret'] > 0).mean():.0%} | "
+                                         f"{pct(g['ret'].mean())} | {g['R'].mean():+.2f}R | {g['days'].mean():.0f} |")
+                all_trades.append(tr.assign(strategy=cfg.name, period=label))
         L.append("")
+    if breakdown:
+        L += ["## تفصيل محركات عماد المركّبة", "",
+              "A = قالب الاتجاه + اختراق · EP = قفزة على خبر · B = ارتداد تاكاشي", "",
+              "| الفترة | المحرك | صفقات | نسبة الربح | متوسط الصفقة | متوسط R | أيام |", "|---|---|---|---|---|---|---|"]
+        L += breakdown + [""]
+    if all_trades:
+        pd.concat(all_trades).to_csv("swing_trades.csv", index=False)
     # الحكم: لازم تتفوق على SPUS (أو SPY إذا SPUS ما يغطي) في الفترتين
     L += ["## الحكم", ""]
     winners = []
