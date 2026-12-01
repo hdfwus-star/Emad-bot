@@ -1,0 +1,3202 @@
+{
+"NVDA": {
+"halal": true,
+"reason": "متوافق"
+},
+"SPY": {
+"halal": false,
+"reason": "ما قدرت أجيب البيانات: 404 Client Error: Not Found for url: https://data.sec.gov/api/xbrl/companyfacts/CIK0000884394.json"
+},
+"QQQ": {
+"halal": false,
+"reason": "الشركة مو موجودة في SEC (غالباً أجنبية)"
+},
+"ANT": {
+"halal": false,
+"reason": "ما فيه سعر أو عدد أسهم"
+},
+"MU": {
+"halal": true,
+"reason": "متوافق"
+},
+"AMD": {
+"halal": true,
+"reason": "متوافق"
+},
+"AAPL": {
+"halal": true,
+"reason": "متوافق"
+},
+"SPCX": {
+"halal": false,
+"reason": "ما فيه سعر أو عدد أسهم"
+},
+"TSLA": {
+"halal": true,
+"reason": "متوافق"
+},
+"MSFT": {
+"halal": true,
+"reason": "متوافق"
+},
+"META": {
+"halal": false,
+"reason": "ما فيه سعر أو عدد أسهم"
+},
+"AMZN": {
+"halal": true,
+"reason": "متوافق"
+},
+"SOXL": {
+"halal": false,
+"reason": "الشركة مو موجودة في SEC (غالباً أجنبية)"
+},
+"GOOGL": {
+"halal": false,
+"reason": "ما فيه سعر أو عدد أسهم"
+},
+"SNDK": {
+"halal": false,
+"reason": "الكاش 40% من القيمة السوقية"
+},
+"AVGO": {
+"halal": true,
+"reason": "متوافق"
+},
+"INTC": {
+"halal": true,
+"reason": "متوافق"
+},
+"GOOG": {
+"halal": false,
+"reason": "ما فيه سعر أو عدد أسهم"
+},
+"IWM": {
+"halal": false,
+"reason": "الشركة مو موجودة في SEC (غالباً أجنبية)"
+},
+"TSM": {
+"halal": false,
+"reason": "ما فيه سعر أو عدد أسهم"
+},
+"VOO": {
+"halal": false,
+"reason": "الشركة مو موجودة في SEC (غالباً أجنبية)"
+},
+"SOXX": {
+"halal": false,
+"reason": "الشركة مو موجودة في SEC (غالباً أجنبية)"
+},
+"SMH": {
+"halal": false,
+"reason": "الشركة مو موجودة في SEC (غالباً أجنبية)"
+},
+"TQQQ": {
+"halal": false,
+"reason": "الشركة مو موجودة في SEC (غالباً أجنبية)"
+},
+"SOXS": {
+"halal": false,
+"reason": "الشركة مو موجودة في SEC (غالباً أجنبية)"
+},
+"MRVL": {
+"halal": true,
+"reason": "متوافق"
+},
+"ORCL": {
+"halal": false,
+"reason": "الديون 41% من القيمة السوقية"
+},
+"IVV": {
+"halal": false,
+"reason": "الشركة مو موجودة في SEC (غالباً أجنبية)"
+},
+"LLY": {
+"halal": true,
+"reason": "متوافق"
+},
+"PLTR": {
+"halal": false,
+"reason": "ما فيه سعر أو عدد أسهم"
+},
+"LITE": {
+"halal": true,
+"reason": "متوافق"
+},
+"NBIS": {
+"halal": false,
+"reason": "ما فيه سعر أو عدد أسهم"
+},
+"CRWV": {
+"halal": false,
+"reason": "ما فيه سعر أو عدد أسهم"
+},
+"GLD": {
+"halal": true,
+"reason": "متوافق"
+},
+"HYG": {
+"halal": false,
+"reason": "الشركة مو موجودة في SEC (غالباً أجنبية)"
+},
+"BE": {
+"halal": true,
+"reason": "متوافق"
+},
+"GEV": {
+"halal": true,
+"reason": "متوافق"
+},
+"DELL": {
+"halal": false,
+"reason": "ما فيه سعر أو عدد أسهم"
+},
+"SKHY": {
+"halal": false,
+"reason": "ما فيه سعر أو عدد أسهم"
+},
+"LQD": {
+"halal": false,
+"reason": "الشركة مو موجودة في SEC (غالباً أجنبية)"
+},
+"STX": {
+"halal": true,
+"reason": "متوافق"
+},
+"AMAT": {
+"halal": true,
+"reason": "متوافق"
+},
+"LRCX": {
+"halal": true,
+"reason": "متوافق"
+},
+"TLT": {
+"halal": false,
+"reason": "الشركة مو موجودة في SEC (غالباً أجنبية)"
+},
+"MRNA": {
+"halal": false,
+"reason": "دخل الفوائد 16% من الإيرادات"
+},
+"V": {
+"halal": false,
+"reason": "ما فيه سعر أو عدد أسهم"
+},
+"WMT": {
+"halal": true,
+"reason": "متوافق"
+},
+"SQQQ": {
+"halal": false,
+"reason": "الشركة مو موجودة في SEC (غالباً أجنبية)"
+},
+"NFLX": {
+"halal": true,
+"reason": "متوافق"
+},
+"WDC": {
+"halal": true,
+"reason": "متوافق"
+},
+"TXN": {
+"halal": true,
+"reason": "متوافق"
+},
+"COST": {
+"halal": true,
+"reason": "متوافق"
+},
+"PANW": {
+"halal": false,
+"reason": "القوائم المالية قديمة"
+},
+"ASML": {
+"halal": false,
+"reason": "ما فيه سعر أو عدد أسهم"
+},
+"SGOV": {
+"halal": false,
+"reason": "الشركة مو موجودة في SEC (غالباً أجنبية)"
+},
+"CRWD": {
+"halal": true,
+"reason": "متوافق"
+},
+"EWY": {
+"halal": false,
+"reason": "الشركة مو موجودة في SEC (غالباً أجنبية)"
+},
+"UNH": {
+"halal": false,
+"reason": "النشاط محرم: تأمين تقليدي"
+},
+"XOM": {
+"halal": true,
+"reason": "متوافق"
+},
+"XLK": {
+"halal": false,
+"reason": "الشركة مو موجودة في SEC (غالباً أجنبية)"
+},
+"QCOM": {
+"halal": true,
+"reason": "متوافق"
+},
+"RSP": {
+"halal": false,
+"reason": "الشركة مو موجودة في SEC (غالباً أجنبية)"
+},
+"MSTR": {
+"halal": false,
+"reason": "النشاط محرم: إقراض وتمويل ربوي"
+},
+"CAT": {
+"halal": true,
+"reason": "متوافق"
+},
+"JPM": {
+"halal": false,
+"reason": "النشاط محرم: بنوك"
+},
+"XLE": {
+"halal": false,
+"reason": "الشركة مو موجودة في SEC (غالباً أجنبية)"
+},
+"XLV": {
+"halal": false,
+"reason": "الشركة مو موجودة في SEC (غالباً أجنبية)"
+},
+"JNJ": {
+"halal": true,
+"reason": "متوافق"
+},
+"KLAC": {
+"halal": true,
+"reason": "متوافق"
+},
+"XLF": {
+"halal": false,
+"reason": "الشركة مو موجودة في SEC (غالباً أجنبية)"
+},
+"ADI": {
+"halal": true,
+"reason": "متوافق"
+},
+"GDX": {
+"halal": false,
+"reason": "الشركة مو موجودة في SEC (غالباً أجنبية)"
+},
+"CSCO": {
+"halal": true,
+"reason": "متوافق"
+},
+"NOW": {
+"halal": true,
+"reason": "متوافق"
+},
+"MA": {
+"halal": false,
+"reason": "ما فيه سعر أو عدد أسهم"
+},
+"COHR": {
+"halal": true,
+"reason": "متوافق"
+},
+"GS": {
+"halal": false,
+"reason": "النشاط محرم: وساطة مالية تقليدية"
+},
+"IBIT": {
+"halal": false,
+"reason": "بيانات الكاش ناقصة"
+},
+"DIA": {
+"halal": false,
+"reason": "ما قدرت أجيب البيانات: 404 Client Error: Not Found for url: https://data.sec.gov/api/xbrl/companyfacts/CIK0001041130.json"
+},
+"EWZ": {
+"halal": false,
+"reason": "الشركة مو موجودة في SEC (غالباً أجنبية)"
+},
+"KO": {
+"halal": true,
+"reason": "متوافق"
+},
+"EEM": {
+"halal": false,
+"reason": "الشركة مو موجودة في SEC (غالباً أجنبية)"
+},
+"CVX": {
+"halal": true,
+"reason": "متوافق"
+},
+"XLP": {
+"halal": false,
+"reason": "الشركة مو موجودة في SEC (غالباً أجنبية)"
+},
+"DRAM": {
+"halal": false,
+"reason": "الشركة مو موجودة في SEC (غالباً أجنبية)"
+},
+"APP": {
+"halal": false,
+"reason": "ما فيه سعر أو عدد أسهم"
+},
+"BAC": {
+"halal": false,
+"reason": "النشاط محرم: بنوك"
+},
+"HD": {
+"halal": true,
+"reason": "متوافق"
+},
+"PG": {
+"halal": true,
+"reason": "متوافق"
+},
+"EFA": {
+"halal": false,
+"reason": "الشركة مو موجودة في SEC (غالباً أجنبية)"
+},
+"GE": {
+"halal": true,
+"reason": "متوافق"
+},
+"VRT": {
+"halal": true,
+"reason": "متوافق"
+},
+"ABBV": {
+"halal": true,
+"reason": "متوافق"
+},
+"BA": {
+"halal": false,
+"reason": "الديون 37% من القيمة السوقية"
+},
+"HOOD": {
+"halal": false,
+"reason": "النشاط محرم: وساطة مالية تقليدية"
+},
+"CRM": {
+"halal": true,
+"reason": "متوافق"
+},
+"VTI": {
+"halal": false,
+"reason": "الشركة مو موجودة في SEC (غالباً أجنبية)"
+},
+"MRK": {
+"halal": true,
+"reason": "متوافق"
+},
+"ANET": {
+"halal": false,
+"reason": "القوائم المالية قديمة"
+},
+"QQQM": {
+"halal": false,
+"reason": "الشركة مو موجودة في SEC (غالباً أجنبية)"
+},
+"XLI": {
+"halal": false,
+"reason": "الشركة مو موجودة في SEC (غالباً أجنبية)"
+},
+"IREN": {
+"halal": false,
+"reason": "النشاط محرم: إقراض وتمويل ربوي"
+},
+"TMO": {
+"halal": true,
+"reason": "متوافق"
+},
+"MCD": {
+"halal": true,
+"reason": "متوافق"
+},
+"XBI": {
+"halal": false,
+"reason": "الشركة مو موجودة في SEC (غالباً أجنبية)"
+},
+"NXPI": {
+"halal": true,
+"reason": "متوافق"
+},
+"MPWR": {
+"halal": true,
+"reason": "متوافق"
+},
+"PEP": {
+"halal": true,
+"reason": "متوافق"
+},
+"ACN": {
+"halal": false,
+"reason": "ما فيه سعر أو عدد أسهم"
+},
+"SMCI": {
+"halal": false,
+"reason": "القوائم المالية قديمة"
+},
+"AMGN": {
+"halal": true,
+"reason": "متوافق"
+},
+"SNOW": {
+"halal": true,
+"reason": "متوافق"
+},
+"UBER": {
+"halal": true,
+"reason": "متوافق"
+},
+"CBRS": {
+"halal": false,
+"reason": "ما فيه سعر أو عدد أسهم"
+},
+"SPYM": {
+"halal": false,
+"reason": "الشركة مو موجودة في SEC (غالباً أجنبية)"
+},
+"BIL": {
+"halal": false,
+"reason": "الشركة مو موجودة في SEC (غالباً أجنبية)"
+},
+"SHOP": {
+"halal": false,
+"reason": "ما فيه سعر أو عدد أسهم"
+},
+"IBM": {
+"halal": false,
+"reason": "الديون 31% من القيمة السوقية"
+},
+"APH": {
+"halal": true,
+"reason": "متوافق"
+},
+"MS": {
+"halal": false,
+"reason": "النشاط محرم: وساطة مالية تقليدية"
+},
+"NET": {
+"halal": false,
+"reason": "ما فيه سعر أو عدد أسهم"
+},
+"GLW": {
+"halal": true,
+"reason": "متوافق"
+},
+"DIS": {
+"halal": true,
+"reason": "متوافق"
+},
+"C": {
+"halal": false,
+"reason": "النشاط محرم: بنوك"
+},
+"COIN": {
+"halal": false,
+"reason": "النشاط محرم: إقراض وتمويل ربوي"
+},
+"IEMG": {
+"halal": false,
+"reason": "الشركة مو موجودة في SEC (غالباً أجنبية)"
+},
+"ALAB": {
+"halal": false,
+"reason": "دخل الفوائد 5% من الإيرادات"
+},
+"ISRG": {
+"halal": true,
+"reason": "متوافق"
+},
+"BABA": {
+"halal": false,
+"reason": "ما فيه سعر أو عدد أسهم"
+},
+"IEF": {
+"halal": false,
+"reason": "الشركة مو موجودة في SEC (غالباً أجنبية)"
+},
+"BKNG": {
+"halal": true,
+"reason": "متوافق"
+},
+"CRDO": {
+"halal": true,
+"reason": "متوافق"
+},
+"MELI": {
+"halal": true,
+"reason": "متوافق"
+},
+"INSM": {
+"halal": true,
+"reason": "متوافق"
+},
+"ETN": {
+"halal": true,
+"reason": "متوافق"
+},
+"LIN": {
+"halal": true,
+"reason": "متوافق"
+},
+"ARM": {
+"halal": false,
+"reason": "ما فيه سعر أو عدد أسهم"
+},
+"VLO": {
+"halal": true,
+"reason": "متوافق"
+},
+"GILD": {
+"halal": true,
+"reason": "متوافق"
+},
+"VZ": {
+"halal": false,
+"reason": "الديون 85% من القيمة السوقية"
+},
+"IEFA": {
+"halal": false,
+"reason": "الشركة مو موجودة في SEC (غالباً أجنبية)"
+},
+"TER": {
+"halal": true,
+"reason": "متوافق"
+},
+"KRE": {
+"halal": false,
+"reason": "الشركة مو موجودة في SEC (غالباً أجنبية)"
+},
+"AGG": {
+"halal": false,
+"reason": "الشركة مو موجودة في SEC (غالباً أجنبية)"
+},
+"PM": {
+"halal": false,
+"reason": "النشاط محرم: تبغ"
+},
+"T": {
+"halal": false,
+"reason": "الديون 103% من القيمة السوقية"
+},
+"XLU": {
+"halal": false,
+"reason": "الشركة مو موجودة في SEC (غالباً أجنبية)"
+},
+"MCHP": {
+"halal": true,
+"reason": "متوافق"
+},
+"XLY": {
+"halal": false,
+"reason": "الشركة مو موجودة في SEC (غالباً أجنبية)"
+},
+"RTX": {
+"halal": true,
+"reason": "متوافق"
+},
+"NEE": {
+"halal": false,
+"reason": "ما فيه سعر أو عدد أسهم"
+},
+"INTU": {
+"halal": true,
+"reason": "متوافق"
+},
+"MUB": {
+"halal": false,
+"reason": "الشركة مو موجودة في SEC (غالباً أجنبية)"
+},
+"DASH": {
+"halal": false,
+"reason": "ما فيه سعر أو عدد أسهم"
+},
+"SPOT": {
+"halal": false,
+"reason": "ما فيه سعر أو عدد أسهم"
+},
+"TJX": {
+"halal": true,
+"reason": "متوافق"
+},
+"NU": {
+"halal": false,
+"reason": "النشاط محرم: إقراض وتمويل ربوي"
+},
+"PFE": {
+"halal": false,
+"reason": "الديون 38% من القيمة السوقية"
+},
+"WFC": {
+"halal": false,
+"reason": "النشاط محرم: بنوك"
+},
+"CEG": {
+"halal": true,
+"reason": "متوافق"
+},
+"MPC": {
+"halal": false,
+"reason": "الديون 33% من القيمة السوقية"
+},
+"RKLB": {
+"halal": true,
+"reason": "متوافق"
+},
+"PWR": {
+"halal": true,
+"reason": "متوافق"
+},
+"COP": {
+"halal": true,
+"reason": "متوافق"
+},
+"SLV": {
+"halal": true,
+"reason": "متوافق"
+},
+"CVS": {
+"halal": false,
+"reason": "الديون 57% من القيمة السوقية"
+},
+"TTWO": {
+"halal": true,
+"reason": "متوافق"
+},
+"ADBE": {
+"halal": true,
+"reason": "متوافق"
+},
+"SYK": {
+"halal": true,
+"reason": "متوافق"
+},
+"TMUS": {
+"halal": false,
+"reason": "الديون 52% من القيمة السوقية"
+},
+"AXP": {
+"halal": false,
+"reason": "النشاط محرم: إقراض وتمويل ربوي"
+},
+"ABT": {
+"halal": true,
+"reason": "متوافق"
+},
+"EWT": {
+"halal": false,
+"reason": "الشركة مو موجودة في SEC (غالباً أجنبية)"
+},
+"LMT": {
+"halal": true,
+"reason": "متوافق"
+},
+"IGV": {
+"halal": false,
+"reason": "الشركة مو موجودة في SEC (غالباً أجنبية)"
+},
+"SCHD": {
+"halal": false,
+"reason": "الشركة مو موجودة في SEC (غالباً أجنبية)"
+},
+"NKE": {
+"halal": false,
+"reason": "ما فيه سعر أو عدد أسهم"
+},
+"VCIT": {
+"halal": false,
+"reason": "الشركة مو موجودة في SEC (غالباً أجنبية)"
+},
+"COF": {
+"halal": false,
+"reason": "النشاط محرم: بنوك"
+},
+"CLS": {
+"halal": true,
+"reason": "متوافق"
+},
+"MDT": {
+"halal": true,
+"reason": "متوافق"
+},
+"DHR": {
+"halal": true,
+"reason": "متوافق"
+},
+"DDOG": {
+"halal": false,
+"reason": "ما فيه سعر أو عدد أسهم"
+},
+"CIEN": {
+"halal": true,
+"reason": "متوافق"
+},
+"UNP": {
+"halal": true,
+"reason": "متوافق"
+},
+"HWM": {
+"halal": true,
+"reason": "متوافق"
+},
+"REGN": {
+"halal": false,
+"reason": "ما فيه سعر أو عدد أسهم"
+},
+"OKTA": {
+"halal": false,
+"reason": "ما فيه سعر أو عدد أسهم"
+},
+"VEA": {
+"halal": false,
+"reason": "الشركة مو موجودة في SEC (غالباً أجنبية)"
+},
+"HPE": {
+"halal": false,
+"reason": "الديون 41% من القيمة السوقية"
+},
+"SBUX": {
+"halal": true,
+"reason": "متوافق"
+},
+"IWF": {
+"halal": false,
+"reason": "الشركة مو موجودة في SEC (غالباً أجنبية)"
+},
+"PSX": {
+"halal": true,
+"reason": "متوافق"
+},
+"FIX": {
+"halal": true,
+"reason": "متوافق"
+},
+"VRTX": {
+"halal": true,
+"reason": "متوافق"
+},
+"FCX": {
+"halal": true,
+"reason": "متوافق"
+},
+"SCHW": {
+"halal": false,
+"reason": "النشاط محرم: وساطة مالية تقليدية"
+},
+"ABNB": {
+"halal": false,
+"reason": "ما فيه سعر أو عدد أسهم"
+},
+"FTNT": {
+"halal": true,
+"reason": "متوافق"
+},
+"DE": {
+"halal": true,
+"reason": "متوافق"
+},
+"SOFI": {
+"halal": false,
+"reason": "النشاط محرم: إقراض وتمويل ربوي"
+},
+"NEM": {
+"halal": true,
+"reason": "متوافق"
+},
+"VTEB": {
+"halal": false,
+"reason": "الشركة مو موجودة في SEC (غالباً أجنبية)"
+},
+"VST": {
+"halal": false,
+"reason": "الديون 56% من القيمة السوقية"
+},
+"SNPS": {
+"halal": true,
+"reason": "متوافق"
+},
+"BSX": {
+"halal": true,
+"reason": "متوافق"
+},
+"BLK": {
+"halal": false,
+"reason": "النشاط محرم: وساطة مالية تقليدية"
+},
+"XLC": {
+"halal": false,
+"reason": "الشركة مو موجودة في SEC (غالباً أجنبية)"
+},
+"RWM": {
+"halal": false,
+"reason": "الشركة مو موجودة في SEC (غالباً أجنبية)"
+},
+"AAL": {
+"halal": false,
+"reason": "الديون 341% من القيمة السوقية، الكاش 99% من القيمة السوقية"
+},
+"KDP": {
+"halal": false,
+"reason": "الديون 53% من القيمة السوقية"
+},
+"LOW": {
+"halal": true,
+"reason": "متوافق"
+},
+"FXI": {
+"halal": false,
+"reason": "الشركة مو موجودة في SEC (غالباً أجنبية)"
+},
+"ON": {
+"halal": true,
+"reason": "متوافق"
+},
+"SPGI": {
+"halal": true,
+"reason": "متوافق"
+},
+"CMI": {
+"halal": true,
+"reason": "متوافق"
+},
+"VGT": {
+"halal": false,
+"reason": "الشركة مو موجودة في SEC (غالباً أجنبية)"
+},
+"EQIX": {
+"halal": false,
+"reason": "النشاط محرم: صناديق عقارية (REIT)"
+},
+"AAOI": {
+"halal": true,
+"reason": "متوافق"
+},
+"WELL": {
+"halal": false,
+"reason": "النشاط محرم: صناديق عقارية (REIT)"
+},
+"BND": {
+"halal": false,
+"reason": "الشركة مو موجودة في SEC (غالباً أجنبية)"
+},
+"MCK": {
+"halal": true,
+"reason": "متوافق"
+},
+"ZS": {
+"halal": false,
+"reason": "القوائم المالية قديمة"
+},
+"CDNS": {
+"halal": true,
+"reason": "متوافق"
+},
+"SHW": {
+"halal": true,
+"reason": "متوافق"
+},
+"KMB": {
+"halal": true,
+"reason": "متوافق"
+},
+"NTRA": {
+"halal": true,
+"reason": "متوافق"
+},
+"CMCSA": {
+"halal": false,
+"reason": "ما فيه سعر أو عدد أسهم"
+},
+"VUG": {
+"halal": false,
+"reason": "الشركة مو موجودة في SEC (غالباً أجنبية)"
+},
+"MMM": {
+"halal": true,
+"reason": "متوافق"
+},
+"ADP": {
+"halal": true,
+"reason": "متوافق"
+},
+"HLT": {
+"halal": false,
+"reason": "النشاط محرم: فنادق وكازينوهات"
+},
+"VTV": {
+"halal": false,
+"reason": "الشركة مو موجودة في SEC (غالباً أجنبية)"
+},
+"SO": {
+"halal": false,
+"reason": "ما فيه سعر أو عدد أسهم"
+},
+"USO": {
+"halal": false,
+"reason": "دخل الفوائد 100% من الإيرادات"
+},
+"TGT": {
+"halal": true,
+"reason": "متوافق"
+},
+"RDDT": {
+"halal": false,
+"reason": "ما فيه سعر أو عدد أسهم"
+},
+"NVDL": {
+"halal": false,
+"reason": "الشركة مو موجودة في SEC (غالباً أجنبية)"
+},
+"HUM": {
+"halal": false,
+"reason": "النشاط محرم: تأمين تقليدي"
+},
+"PH": {
+"halal": true,
+"reason": "متوافق"
+},
+"CVNA": {
+"halal": false,
+"reason": "ما فيه سعر أو عدد أسهم"
+},
+"EMB": {
+"halal": false,
+"reason": "الشركة مو موجودة في SEC (غالباً أجنبية)"
+},
+"JCI": {
+"halal": true,
+"reason": "متوافق"
+},
+"SPXL": {
+"halal": false,
+"reason": "الشركة مو موجودة في SEC (غالباً أجنبية)"
+},
+"CRCL": {
+"halal": false,
+"reason": "النشاط محرم: إقراض وتمويل ربوي"
+},
+"BMY": {
+"halal": false,
+"reason": "الديون 34% من القيمة السوقية"
+},
+"MAR": {
+"halal": false,
+"reason": "النشاط محرم: فنادق وكازينوهات"
+},
+"HCA": {
+"halal": false,
+"reason": "الديون 49% من القيمة السوقية"
+},
+"TT": {
+"halal": true,
+"reason": "متوافق"
+},
+"XEL": {
+"halal": false,
+"reason": "الديون 80% من القيمة السوقية"
+},
+"LNG": {
+"halal": false,
+"reason": "الديون 38% من القيمة السوقية"
+},
+"IWD": {
+"halal": false,
+"reason": "الشركة مو موجودة في SEC (غالباً أجنبية)"
+},
+"GM": {
+"halal": false,
+"reason": "الكاش 39% من القيمة السوقية"
+},
+"HON": {
+"halal": true,
+"reason": "متوافق"
+},
+"VWO": {
+"halal": false,
+"reason": "الشركة مو موجودة في SEC (غالباً أجنبية)"
+},
+"IONQ": {
+"halal": true,
+"reason": "متوافق"
+},
+"CME": {
+"halal": false,
+"reason": "ما فيه سعر أو عدد أسهم"
+},
+"URI": {
+"halal": true,
+"reason": "متوافق"
+},
+"QLD": {
+"halal": false,
+"reason": "الشركة مو موجودة في SEC (غالباً أجنبية)"
+},
+"RCL": {
+"halal": true,
+"reason": "متوافق"
+},
+"XLB": {
+"halal": false,
+"reason": "الشركة مو موجودة في SEC (غالباً أجنبية)"
+},
+"ELV": {
+"halal": false,
+"reason": "النشاط محرم: تأمين تقليدي"
+},
+"PYPL": {
+"halal": false,
+"reason": "الديون 32% من القيمة السوقية"
+},
+"PDD": {
+"halal": false,
+"reason": "ما فيه سعر أو عدد أسهم"
+},
+"MO": {
+"halal": false,
+"reason": "النشاط محرم: تبغ"
+},
+"IJH": {
+"halal": false,
+"reason": "الشركة مو موجودة في SEC (غالباً أجنبية)"
+},
+"BX": {
+"halal": true,
+"reason": "متوافق"
+},
+"CMG": {
+"halal": true,
+"reason": "متوافق"
+},
+"SE": {
+"halal": false,
+"reason": "ما فيه سعر أو عدد أسهم"
+},
+"CSX": {
+"halal": true,
+"reason": "متوافق"
+},
+"ASTS": {
+"halal": false,
+"reason": "ما فيه سعر أو عدد أسهم"
+},
+"MSI": {
+"halal": true,
+"reason": "متوافق"
+},
+"TRV": {
+"halal": false,
+"reason": "النشاط محرم: تأمين تقليدي"
+},
+"CB": {
+"halal": false,
+"reason": "النشاط محرم: تأمين تقليدي"
+},
+"UPS": {
+"halal": false,
+"reason": "ما فيه سعر أو عدد أسهم"
+},
+"ORLY": {
+"halal": true,
+"reason": "متوافق"
+},
+"OXY": {
+"halal": true,
+"reason": "متوافق"
+},
+"DUK": {
+"halal": false,
+"reason": "ما فيه سعر أو عدد أسهم"
+},
+"PSQ": {
+"halal": false,
+"reason": "الشركة مو موجودة في SEC (غالباً أجنبية)"
+},
+"BMNR": {
+"halal": false,
+"reason": "النشاط محرم: إقراض وتمويل ربوي"
+},
+"WULF": {
+"halal": false,
+"reason": "النشاط محرم: إقراض وتمويل ربوي"
+},
+"USHY": {
+"halal": false,
+"reason": "الشركة مو موجودة في SEC (غالباً أجنبية)"
+},
+"MUU": {
+"halal": false,
+"reason": "الشركة مو موجودة في SEC (غالباً أجنبية)"
+},
+"SLB": {
+"halal": true,
+"reason": "متوافق"
+},
+"UAL": {
+"halal": false,
+"reason": "الديون 76% من القيمة السوقية، الكاش 42% من القيمة السوقية"
+},
+"KWEB": {
+"halal": false,
+"reason": "الشركة مو موجودة في SEC (غالباً أجنبية)"
+},
+"WMB": {
+"halal": false,
+"reason": "الديون 37% من القيمة السوقية"
+},
+"AMT": {
+"halal": false,
+"reason": "النشاط محرم: صناديق عقارية (REIT)"
+},
+"ICE": {
+"halal": true,
+"reason": "متوافق"
+},
+"CI": {
+"halal": false,
+"reason": "النشاط محرم: تأمين تقليدي"
+},
+"FOXA": {
+"halal": false,
+"reason": "ما فيه سعر أو عدد أسهم"
+},
+"AKAM": {
+"halal": true,
+"reason": "متوافق"
+},
+"TEAM": {
+"halal": false,
+"reason": "ما فيه سعر أو عدد أسهم"
+},
+"U": {
+"halal": true,
+"reason": "متوافق"
+},
+"MDLZ": {
+"halal": true,
+"reason": "متوافق"
+},
+"ROST": {
+"halal": true,
+"reason": "متوافق"
+},
+"SAP": {
+"halal": false,
+"reason": "ما فيه سعر أو عدد أسهم"
+},
+"AXON": {
+"halal": true,
+"reason": "متوافق"
+},
+"PGR": {
+"halal": false,
+"reason": "النشاط محرم: تأمين تقليدي"
+},
+"FSLR": {
+"halal": true,
+"reason": "متوافق"
+},
+"DVN": {
+"halal": true,
+"reason": "متوافق"
+},
+"VXUS": {
+"halal": false,
+"reason": "الشركة مو موجودة في SEC (غالباً أجنبية)"
+},
+"IYR": {
+"halal": false,
+"reason": "الشركة مو موجودة في SEC (غالباً أجنبية)"
+},
+"WM": {
+"halal": true,
+"reason": "متوافق"
+},
+"F": {
+"halal": false,
+"reason": "ما فيه سعر أو عدد أسهم"
+},
+"XOP": {
+"halal": false,
+"reason": "الشركة مو موجودة في SEC (غالباً أجنبية)"
+},
+"TWLO": {
+"halal": true,
+"reason": "متوافق"
+},
+"HONA": {
+"halal": false,
+"reason": "الديون 30% من القيمة السوقية"
+},
+"EOG": {
+"halal": true,
+"reason": "متوافق"
+},
+"BITO": {
+"halal": false,
+"reason": "الشركة مو موجودة في SEC (غالباً أجنبية)"
+},
+"AXTI": {
+"halal": true,
+"reason": "متوافق"
+},
+"EBAY": {
+"halal": true,
+"reason": "متوافق"
+},
+"QID": {
+"halal": false,
+"reason": "الشركة مو موجودة في SEC (غالباً أجنبية)"
+},
+"FLEX": {
+"halal": true,
+"reason": "متوافق"
+},
+"PBR": {
+"halal": false,
+"reason": "ما فيه سعر أو عدد أسهم"
+},
+"IJR": {
+"halal": false,
+"reason": "الشركة مو موجودة في SEC (غالباً أجنبية)"
+},
+"GDXJ": {
+"halal": false,
+"reason": "الشركة مو موجودة في SEC (غالباً أجنبية)"
+},
+"AZO": {
+"halal": true,
+"reason": "متوافق"
+},
+"CL": {
+"halal": true,
+"reason": "متوافق"
+},
+"ENTG": {
+"halal": true,
+"reason": "متوافق"
+},
+"ALNY": {
+"halal": false,
+"reason": "القوائم المالية قديمة"
+},
+"TSEM": {
+"halal": false,
+"reason": "ما فيه سعر أو عدد أسهم"
+},
+"CCL": {
+"halal": false,
+"reason": "الديون 62% من القيمة السوقية"
+},
+"STM": {
+"halal": false,
+"reason": "ما فيه سعر أو عدد أسهم"
+},
+"DAL": {
+"halal": true,
+"reason": "متوافق"
+},
+"NOC": {
+"halal": true,
+"reason": "متوافق"
+},
+"BOXX": {
+"halal": false,
+"reason": "الشركة مو موجودة في SEC (غالباً أجنبية)"
+},
+"MDY": {
+"halal": false,
+"reason": "ما قدرت أجيب البيانات: 404 Client Error: Not Found for url: https://data.sec.gov/api/xbrl/companyfacts/CIK0000936958.json"
+},
+"RBLX": {
+"halal": false,
+"reason": "ما فيه سعر أو عدد أسهم"
+},
+"DLR": {
+"halal": false,
+"reason": "النشاط محرم: صناديق عقارية (REIT)"
+},
+"EXPE": {
+"halal": false,
+"reason": "ما فيه سعر أو عدد أسهم"
+},
+"FICO": {
+"halal": false,
+"reason": "الديون 35% من القيمة السوقية"
+},
+"SCHX": {
+"halal": false,
+"reason": "الشركة مو موجودة في SEC (غالباً أجنبية)"
+},
+"ADSK": {
+"halal": true,
+"reason": "متوافق"
+},
+"SHEL": {
+"halal": false,
+"reason": "ما فيه سعر أو عدد أسهم"
+},
+"KEYS": {
+"halal": true,
+"reason": "متوافق"
+},
+"CDE": {
+"halal": true,
+"reason": "متوافق"
+},
+"AJG": {
+"halal": false,
+"reason": "النشاط محرم: تأمين تقليدي"
+},
+"RKT": {
+"halal": false,
+"reason": "النشاط محرم: إقراض وتمويل ربوي"
+},
+"XYZ": {
+"halal": false,
+"reason": "ما فيه سعر أو عدد أسهم"
+},
+"AZN": {
+"halal": false,
+"reason": "ما فيه سعر أو عدد أسهم"
+},
+"MNST": {
+"halal": false,
+"reason": "القوائم المالية قديمة"
+},
+"EMR": {
+"halal": true,
+"reason": "متوافق"
+},
+"ECL": {
+"halal": true,
+"reason": "متوافق"
+},
+"AEP": {
+"halal": false,
+"reason": "ما فيه سعر أو عدد أسهم"
+},
+"VT": {
+"halal": false,
+"reason": "الشركة مو موجودة في SEC (غالباً أجنبية)"
+},
+"LYV": {
+"halal": true,
+"reason": "متوافق"
+},
+"ROP": {
+"halal": true,
+"reason": "متوافق"
+},
+"PLD": {
+"halal": false,
+"reason": "النشاط محرم: صناديق عقارية (REIT)"
+},
+"CRH": {
+"halal": false,
+"reason": "الديون 31% من القيمة السوقية"
+},
+"TSLL": {
+"halal": false,
+"reason": "الشركة مو موجودة في SEC (غالباً أجنبية)"
+},
+"NVO": {
+"halal": false,
+"reason": "ما فيه سعر أو عدد أسهم"
+},
+"TDG": {
+"halal": false,
+"reason": "الديون 53% من القيمة السوقية"
+},
+"EQT": {
+"halal": true,
+"reason": "متوافق"
+},
+"CAH": {
+"halal": true,
+"reason": "متوافق"
+},
+"MLM": {
+"halal": false,
+"reason": "الديون 33% من القيمة السوقية"
+},
+"ILMN": {
+"halal": true,
+"reason": "متوافق"
+},
+"IAU": {
+"halal": true,
+"reason": "متوافق"
+},
+"BKR": {
+"halal": false,
+"reason": "الديون 38% من القيمة السوقية"
+},
+"ARKK": {
+"halal": false,
+"reason": "الشركة مو موجودة في SEC (غالباً أجنبية)"
+},
+"KMI": {
+"halal": false,
+"reason": "الديون 46% من القيمة السوقية"
+},
+"SCHB": {
+"halal": false,
+"reason": "الشركة مو موجودة في SEC (غالباً أجنبية)"
+},
+"RVMD": {
+"halal": false,
+"reason": "دخل الفوائد 100% من الإيرادات"
+},
+"COR": {
+"halal": true,
+"reason": "متوافق"
+},
+"MRSH": {
+"halal": false,
+"reason": "النشاط محرم: تأمين تقليدي"
+},
+"JEPQ": {
+"halal": false,
+"reason": "الشركة مو موجودة في SEC (غالباً أجنبية)"
+},
+"TEL": {
+"halal": true,
+"reason": "متوافق"
+},
+"BNY": {
+"halal": false,
+"reason": "النشاط محرم: بنوك"
+},
+"ACWI": {
+"halal": false,
+"reason": "الشركة مو موجودة في SEC (غالباً أجنبية)"
+},
+"TSCO": {
+"halal": true,
+"reason": "متوافق"
+},
+"SHV": {
+"halal": false,
+"reason": "الشركة مو موجودة في SEC (غالباً أجنبية)"
+},
+"VCSH": {
+"halal": false,
+"reason": "الشركة مو موجودة في SEC (غالباً أجنبية)"
+},
+"MCO": {
+"halal": true,
+"reason": "متوافق"
+},
+"KKR": {
+"halal": false,
+"reason": "القوائم المالية قديمة"
+},
+"DHI": {
+"halal": true,
+"reason": "متوافق"
+},
+"APLD": {
+"halal": false,
+"reason": "الديون 152% من القيمة السوقية، الكاش 70% من القيمة السوقية"
+},
+"MDLN": {
+"halal": false,
+"reason": "ما فيه سعر أو عدد أسهم"
+},
+"WAT": {
+"halal": true,
+"reason": "متوافق"
+},
+"EWJ": {
+"halal": false,
+"reason": "الشركة مو موجودة في SEC (غالباً أجنبية)"
+},
+"CTAS": {
+"halal": true,
+"reason": "متوافق"
+},
+"XRT": {
+"halal": false,
+"reason": "الشركة مو موجودة في SEC (غالباً أجنبية)"
+},
+"SPXU": {
+"halal": false,
+"reason": "الشركة مو موجودة في SEC (غالباً أجنبية)"
+},
+"MDB": {
+"halal": false,
+"reason": "القوائم المالية قديمة"
+},
+"EW": {
+"halal": true,
+"reason": "متوافق"
+},
+"IBB": {
+"halal": false,
+"reason": "الشركة مو موجودة في SEC (غالباً أجنبية)"
+},
+"LHX": {
+"halal": true,
+"reason": "متوافق"
+},
+"FISV": {
+"halal": false,
+"reason": "الديون 87% من القيمة السوقية"
+},
+"VEEV": {
+"halal": true,
+"reason": "متوافق"
+},
+"WDAY": {
+"halal": false,
+"reason": "ما فيه سعر أو عدد أسهم"
+},
+"GWW": {
+"halal": true,
+"reason": "متوافق"
+},
+"GOVT": {
+"halal": false,
+"reason": "الشركة مو موجودة في SEC (غالباً أجنبية)"
+},
+"ETHA": {
+"halal": false,
+"reason": "بيانات الكاش ناقصة"
+},
+"HPQ": {
+"halal": false,
+"reason": "الديون 33% من القيمة السوقية"
+},
+"AON": {
+"halal": false,
+"reason": "النشاط محرم: تأمين تقليدي"
+},
+"TEM": {
+"halal": false,
+"reason": "ما فيه سعر أو عدد أسهم"
+},
+"ROK": {
+"halal": true,
+"reason": "متوافق"
+},
+"APO": {
+"halal": false,
+"reason": "الكاش 31% من القيمة السوقية"
+},
+"SNDQ": {
+"halal": false,
+"reason": "الشركة مو موجودة في SEC (غالباً أجنبية)"
+},
+"GD": {
+"halal": true,
+"reason": "متوافق"
+},
+"MTSI": {
+"halal": true,
+"reason": "متوافق"
+},
+"SHY": {
+"halal": false,
+"reason": "الشركة مو موجودة في SEC (غالباً أجنبية)"
+},
+"FDX": {
+"halal": true,
+"reason": "متوافق"
+},
+"WCN": {
+"halal": true,
+"reason": "متوافق"
+},
+"IDXX": {
+"halal": true,
+"reason": "متوافق"
+},
+"VXX": {
+"halal": false,
+"reason": "النشاط محرم: بنوك"
+},
+"CBOE": {
+"halal": true,
+"reason": "متوافق"
+},
+"ALL": {
+"halal": false,
+"reason": "النشاط محرم: تأمين تقليدي"
+},
+"SPYG": {
+"halal": false,
+"reason": "الشركة مو موجودة في SEC (غالباً أجنبية)"
+},
+"UPRO": {
+"halal": false,
+"reason": "الشركة مو موجودة في SEC (غالباً أجنبية)"
+},
+"MBB": {
+"halal": false,
+"reason": "الشركة مو موجودة في SEC (غالباً أجنبية)"
+},
+"ECHO": {
+"halal": false,
+"reason": "ما فيه سعر أو عدد أسهم"
+},
+"ASX": {
+"halal": false,
+"reason": "ما فيه سعر أو عدد أسهم"
+},
+"VIK": {
+"halal": false,
+"reason": "ما فيه سعر أو عدد أسهم"
+},
+"RIOT": {
+"halal": false,
+"reason": "النشاط محرم: إقراض وتمويل ربوي"
+},
+"SPXS": {
+"halal": false,
+"reason": "الشركة مو موجودة في SEC (غالباً أجنبية)"
+},
+"HL": {
+"halal": true,
+"reason": "متوافق"
+},
+"VCLT": {
+"halal": false,
+"reason": "الشركة مو موجودة في SEC (غالباً أجنبية)"
+},
+"EL": {
+"halal": false,
+"reason": "ما فيه سعر أو عدد أسهم"
+},
+"BDX": {
+"halal": true,
+"reason": "متوافق"
+},
+"NUE": {
+"halal": true,
+"reason": "متوافق"
+},
+"CHTR": {
+"halal": false,
+"reason": "ما فيه سعر أو عدد أسهم"
+},
+"VALE": {
+"halal": false,
+"reason": "ما فيه سعر أو عدد أسهم"
+},
+"SCHG": {
+"halal": false,
+"reason": "الشركة مو موجودة في SEC (غالباً أجنبية)"
+},
+"CCI": {
+"halal": false,
+"reason": "النشاط محرم: صناديق عقارية (REIT)"
+},
+"KR": {
+"halal": false,
+"reason": "الديون 39% من القيمة السوقية"
+},
+"TRGP": {
+"halal": false,
+"reason": "الديون 32% من القيمة السوقية"
+},
+"SH": {
+"halal": false,
+"reason": "الشركة مو موجودة في SEC (غالباً أجنبية)"
+},
+"PCAR": {
+"halal": true,
+"reason": "متوافق"
+},
+"O": {
+"halal": false,
+"reason": "النشاط محرم: صناديق عقارية (REIT)"
+},
+"AEM": {
+"halal": false,
+"reason": "ما فيه سعر أو عدد أسهم"
+},
+"FN": {
+"halal": true,
+"reason": "متوافق"
+},
+"IQV": {
+"halal": false,
+"reason": "الديون 38% من القيمة السوقية"
+},
+"CNC": {
+"halal": false,
+"reason": "النشاط محرم: تأمين تقليدي"
+},
+"IBKR": {
+"halal": false,
+"reason": "النشاط محرم: وساطة مالية تقليدية"
+},
+"DT": {
+"halal": false,
+"reason": "القوائم المالية قديمة"
+},
+"FANG": {
+"halal": true,
+"reason": "متوافق"
+},
+"CTSH": {
+"halal": true,
+"reason": "متوافق"
+},
+"GLDM": {
+"halal": true,
+"reason": "متوافق"
+},
+"MSCI": {
+"halal": true,
+"reason": "متوافق"
+},
+"AME": {
+"halal": true,
+"reason": "متوافق"
+},
+"NVT": {
+"halal": true,
+"reason": "متوافق"
+},
+"JPST": {
+"halal": false,
+"reason": "الشركة مو موجودة في SEC (غالباً أجنبية)"
+},
+"CART": {
+"halal": true,
+"reason": "متوافق"
+},
+"TTMI": {
+"halal": true,
+"reason": "متوافق"
+},
+"USB": {
+"halal": false,
+"reason": "النشاط محرم: بنوك"
+},
+"EXC": {
+"halal": false,
+"reason": "ما فيه سعر أو عدد أسهم"
+},
+"ETR": {
+"halal": false,
+"reason": "ما فيه سعر أو عدد أسهم"
+},
+"VNQ": {
+"halal": false,
+"reason": "الشركة مو موجودة في SEC (غالباً أجنبية)"
+},
+"RIVN": {
+"halal": false,
+"reason": "ما فيه سعر أو عدد أسهم"
+},
+"SMTC": {
+"halal": true,
+"reason": "متوافق"
+},
+"CRL": {
+"halal": true,
+"reason": "متوافق"
+},
+"INDA": {
+"halal": false,
+"reason": "الشركة مو موجودة في SEC (غالباً أجنبية)"
+},
+"FAST": {
+"halal": true,
+"reason": "متوافق"
+},
+"P": {
+"halal": true,
+"reason": "متوافق"
+},
+"TLN": {
+"halal": false,
+"reason": "الديون 59% من القيمة السوقية"
+},
+"A": {
+"halal": true,
+"reason": "متوافق"
+},
+"DXCM": {
+"halal": true,
+"reason": "متوافق"
+},
+"CARR": {
+"halal": true,
+"reason": "متوافق"
+},
+"NSC": {
+"halal": true,
+"reason": "متوافق"
+},
+"NDAQ": {
+"halal": true,
+"reason": "متوافق"
+},
+"BP": {
+"halal": false,
+"reason": "ما فيه سعر أو عدد أسهم"
+},
+"SSO": {
+"halal": false,
+"reason": "الشركة مو موجودة في SEC (غالباً أجنبية)"
+},
+"PNC": {
+"halal": false,
+"reason": "النشاط محرم: بنوك"
+},
+"ODFL": {
+"halal": true,
+"reason": "متوافق"
+},
+"CRS": {
+"halal": true,
+"reason": "متوافق"
+},
+"FFIV": {
+"halal": false,
+"reason": "القوائم المالية قديمة"
+},
+"IR": {
+"halal": true,
+"reason": "متوافق"
+},
+"PCG": {
+"halal": false,
+"reason": "الديون 167% من القيمة السوقية"
+},
+"MAGS": {
+"halal": false,
+"reason": "الشركة مو موجودة في SEC (غالباً أجنبية)"
+},
+"B": {
+"halal": false,
+"reason": "ما فيه سعر أو عدد أسهم"
+},
+"KHC": {
+"halal": false,
+"reason": "الديون 60% من القيمة السوقية"
+},
+"RBRK": {
+"halal": false,
+"reason": "ما فيه سعر أو عدد أسهم"
+},
+"ITW": {
+"halal": true,
+"reason": "متوافق"
+},
+"YUM": {
+"halal": false,
+"reason": "الديون 31% من القيمة السوقية"
+},
+"ZTS": {
+"halal": true,
+"reason": "متوافق"
+},
+"WEC": {
+"halal": false,
+"reason": "الديون 59% من القيمة السوقية"
+},
+"RSG": {
+"halal": true,
+"reason": "متوافق"
+},
+"JAAA": {
+"halal": false,
+"reason": "الشركة مو موجودة في SEC (غالباً أجنبية)"
+},
+"HUT": {
+"halal": false,
+"reason": "النشاط محرم: إقراض وتمويل ربوي"
+},
+"USFR": {
+"halal": false,
+"reason": "الشركة مو موجودة في SEC (غالباً أجنبية)"
+},
+"ARGX": {
+"halal": false,
+"reason": "ما فيه سعر أو عدد أسهم"
+},
+"TFC": {
+"halal": false,
+"reason": "النشاط محرم: بنوك"
+},
+"SRE": {
+"halal": false,
+"reason": "ما فيه سعر أو عدد أسهم"
+},
+"TPR": {
+"halal": true,
+"reason": "متوافق"
+},
+"BURL": {
+"halal": true,
+"reason": "متوافق"
+},
+"HSY": {
+"halal": false,
+"reason": "ما فيه سعر أو عدد أسهم"
+},
+"NTAP": {
+"halal": true,
+"reason": "متوافق"
+},
+"VGIT": {
+"halal": false,
+"reason": "الشركة مو موجودة في SEC (غالباً أجنبية)"
+},
+"FERG": {
+"halal": true,
+"reason": "متوافق"
+},
+"GKOS": {
+"halal": false,
+"reason": "القوائم المالية قديمة"
+},
+"PTC": {
+"halal": true,
+"reason": "متوافق"
+},
+"BRZE": {
+"halal": true,
+"reason": "متوافق"
+},
+"DECK": {
+"halal": false,
+"reason": "القوائم المالية قديمة"
+},
+"CNQ": {
+"halal": false,
+"reason": "ما فيه سعر أو عدد أسهم"
+},
+"NRG": {
+"halal": false,
+"reason": "الديون 120% من القيمة السوقية"
+},
+"DKS": {
+"halal": false,
+"reason": "ما فيه سعر أو عدد أسهم"
+},
+"GPN": {
+"halal": false,
+"reason": "الديون 96% من القيمة السوقية"
+},
+"XLRE": {
+"halal": false,
+"reason": "الشركة مو موجودة في SEC (غالباً أجنبية)"
+},
+"CPRT": {
+"halal": false,
+"reason": "القوائم المالية قديمة"
+},
+"FITB": {
+"halal": false,
+"reason": "النشاط محرم: بنوك"
+},
+"SWKS": {
+"halal": true,
+"reason": "متوافق"
+},
+"JHX": {
+"halal": true,
+"reason": "متوافق"
+},
+"TLH": {
+"halal": false,
+"reason": "الشركة مو موجودة في SEC (غالباً أجنبية)"
+},
+"VRSN": {
+"halal": false,
+"reason": "القوائم المالية قديمة"
+},
+"GH": {
+"halal": true,
+"reason": "متوافق"
+},
+"ED": {
+"halal": false,
+"reason": "الديون 59% من القيمة السوقية"
+},
+"HAL": {
+"halal": true,
+"reason": "متوافق"
+},
+"ONON": {
+"halal": false,
+"reason": "ما فيه سعر أو عدد أسهم"
+},
+"VMC": {
+"halal": true,
+"reason": "متوافق"
+},
+"NCLH": {
+"halal": false,
+"reason": "الديون 187% من القيمة السوقية"
+},
+"IUSB": {
+"halal": false,
+"reason": "الشركة مو موجودة في SEC (غالباً أجنبية)"
+},
+"NVS": {
+"halal": false,
+"reason": "ما فيه سعر أو عدد أسهم"
+},
+"DLTR": {
+"halal": true,
+"reason": "متوافق"
+},
+"CBRE": {
+"halal": true,
+"reason": "متوافق"
+},
+"JNK": {
+"halal": false,
+"reason": "الشركة مو موجودة في SEC (غالباً أجنبية)"
+},
+"FTAI": {
+"halal": true,
+"reason": "متوافق"
+},
+"SYF": {
+"halal": false,
+"reason": "النشاط محرم: إقراض وتمويل ربوي"
+},
+"EMXC": {
+"halal": false,
+"reason": "الشركة مو موجودة في SEC (غالباً أجنبية)"
+},
+"SITM": {
+"halal": false,
+"reason": "القوائم المالية قديمة"
+},
+"CNP": {
+"halal": false,
+"reason": "ما فيه سعر أو عدد أسهم"
+},
+"ITOT": {
+"halal": false,
+"reason": "الشركة مو موجودة في SEC (غالباً أجنبية)"
+},
+"UVXY": {
+"halal": false,
+"reason": "الكاش 41% من القيمة السوقية، دخل الفوائد 100% من الإيرادات"
+},
+"SCHF": {
+"halal": false,
+"reason": "الشركة مو موجودة في SEC (غالباً أجنبية)"
+},
+"SN": {
+"halal": true,
+"reason": "متوافق"
+},
+"MET": {
+"halal": false,
+"reason": "النشاط محرم: تأمين تقليدي"
+},
+"RMD": {
+"halal": true,
+"reason": "متوافق"
+},
+"LULU": {
+"halal": true,
+"reason": "متوافق"
+},
+"MKSI": {
+"halal": true,
+"reason": "متوافق"
+},
+"EME": {
+"halal": false,
+"reason": "القوائم المالية قديمة"
+},
+"PSA": {
+"halal": false,
+"reason": "النشاط محرم: صناديق عقارية (REIT)"
+},
+"KEY": {
+"halal": false,
+"reason": "النشاط محرم: بنوك"
+},
+"D": {
+"halal": false,
+"reason": "ما فيه سعر أو عدد أسهم"
+},
+"ZM": {
+"halal": false,
+"reason": "ما فيه سعر أو عدد أسهم"
+},
+"CLX": {
+"halal": false,
+"reason": "الديون 31% من القيمة السوقية"
+},
+"VMRK": {
+"halal": false,
+"reason": "النشاط محرم: صناديق عقارية (REIT)"
+},
+"TYL": {
+"halal": true,
+"reason": "متوافق"
+},
+"STRL": {
+"halal": true,
+"reason": "متوافق"
+},
+"XYL": {
+"halal": true,
+"reason": "متوافق"
+},
+"SPMO": {
+"halal": false,
+"reason": "الشركة مو موجودة في SEC (غالباً أجنبية)"
+},
+"ATI": {
+"halal": true,
+"reason": "متوافق"
+},
+"OTIS": {
+"halal": true,
+"reason": "متوافق"
+},
+"PATH": {
+"halal": false,
+"reason": "ما فيه سعر أو عدد أسهم"
+},
+"DKNG": {
+"halal": false,
+"reason": "ما فيه سعر أو عدد أسهم"
+},
+"MTZ": {
+"halal": false,
+"reason": "الديون 33% من القيمة السوقية"
+},
+"LPLA": {
+"halal": false,
+"reason": "الديون 36% من القيمة السوقية"
+},
+"WAB": {
+"halal": true,
+"reason": "متوافق"
+},
+"APD": {
+"halal": true,
+"reason": "متوافق"
+},
+"ROIV": {
+"halal": false,
+"reason": "القوائم المالية قديمة"
+},
+"LEN": {
+"halal": false,
+"reason": "ما فيه سعر أو عدد أسهم"
+},
+"VTR": {
+"halal": false,
+"reason": "النشاط محرم: صناديق عقارية (REIT)"
+},
+"HUBS": {
+"halal": false,
+"reason": "القوائم المالية قديمة"
+},
+"IVW": {
+"halal": false,
+"reason": "الشركة مو موجودة في SEC (غالباً أجنبية)"
+},
+"AWK": {
+"halal": false,
+"reason": "الديون 54% من القيمة السوقية"
+},
+"VBIL": {
+"halal": false,
+"reason": "الشركة مو موجودة في SEC (غالباً أجنبية)"
+},
+"WST": {
+"halal": true,
+"reason": "متوافق"
+},
+"SPTL": {
+"halal": false,
+"reason": "الشركة مو موجودة في SEC (غالباً أجنبية)"
+},
+"BBY": {
+"halal": true,
+"reason": "متوافق"
+},
+"AIG": {
+"halal": false,
+"reason": "النشاط محرم: تأمين تقليدي"
+},
+"JBL": {
+"halal": true,
+"reason": "متوافق"
+},
+"GEHC": {
+"halal": true,
+"reason": "متوافق"
+},
+"SDS": {
+"halal": false,
+"reason": "الشركة مو موجودة في SEC (غالباً أجنبية)"
+},
+"PAYX": {
+"halal": true,
+"reason": "متوافق"
+},
+"BIIB": {
+"halal": true,
+"reason": "متوافق"
+},
+"HIMS": {
+"halal": false,
+"reason": "ما فيه سعر أو عدد أسهم"
+},
+"MOD": {
+"halal": true,
+"reason": "متوافق"
+},
+"DG": {
+"halal": true,
+"reason": "متوافق"
+},
+"QQQI": {
+"halal": false,
+"reason": "الشركة مو موجودة في SEC (غالباً أجنبية)"
+},
+"STZ": {
+"halal": false,
+"reason": "ما فيه سعر أو عدد أسهم"
+},
+"SPG": {
+"halal": false,
+"reason": "النشاط محرم: صناديق عقارية (REIT)"
+},
+"HBAN": {
+"halal": false,
+"reason": "النشاط محرم: بنوك"
+},
+"VGSH": {
+"halal": false,
+"reason": "الشركة مو موجودة في SEC (غالباً أجنبية)"
+},
+"VIG": {
+"halal": false,
+"reason": "الشركة مو موجودة في SEC (غالباً أجنبية)"
+},
+"EFX": {
+"halal": true,
+"reason": "متوافق"
+},
+"DOCN": {
+"halal": true,
+"reason": "متوافق"
+},
+"JEPI": {
+"halal": false,
+"reason": "الشركة مو موجودة في SEC (غالباً أجنبية)"
+},
+"CASY": {
+"halal": true,
+"reason": "متوافق"
+},
+"IVE": {
+"halal": false,
+"reason": "الشركة مو موجودة في SEC (غالباً أجنبية)"
+},
+"QUAL": {
+"halal": false,
+"reason": "الشركة مو موجودة في SEC (غالباً أجنبية)"
+},
+"HUBB": {
+"halal": true,
+"reason": "متوافق"
+},
+"XP": {
+"halal": false,
+"reason": "النشاط محرم: وساطة مالية تقليدية"
+},
+"HAS": {
+"halal": true,
+"reason": "متوافق"
+},
+"IXUS": {
+"halal": false,
+"reason": "الشركة مو موجودة في SEC (غالباً أجنبية)"
+},
+"AMP": {
+"halal": false,
+"reason": "القوائم المالية قديمة"
+},
+"MTD": {
+"halal": true,
+"reason": "متوافق"
+},
+"TWST": {
+"halal": false,
+"reason": "القوائم المالية قديمة"
+},
+"TNA": {
+"halal": false,
+"reason": "الشركة مو موجودة في SEC (غالباً أجنبية)"
+},
+"BTI": {
+"halal": false,
+"reason": "النشاط محرم: تبغ"
+},
+"MTUM": {
+"halal": false,
+"reason": "الشركة مو موجودة في SEC (غالباً أجنبية)"
+},
+"TEVA": {
+"halal": false,
+"reason": "الديون 70% من القيمة السوقية"
+},
+"WSM": {
+"halal": false,
+"reason": "القوائم المالية قديمة"
+},
+"RF": {
+"halal": false,
+"reason": "النشاط محرم: بنوك"
+},
+"TOST": {
+"halal": false,
+"reason": "ما فيه سعر أو عدد أسهم"
+},
+"GIS": {
+"halal": false,
+"reason": "الديون 74% من القيمة السوقية"
+},
+"AFRM": {
+"halal": false,
+"reason": "النشاط محرم: إقراض وتمويل ربوي"
+},
+"ULTA": {
+"halal": true,
+"reason": "متوافق"
+},
+"CCJ": {
+"halal": false,
+"reason": "ما فيه سعر أو عدد أسهم"
+},
+"LSCC": {
+"halal": true,
+"reason": "متوافق"
+},
+"VEU": {
+"halal": false,
+"reason": "الشركة مو موجودة في SEC (غالباً أجنبية)"
+},
+"UTHR": {
+"halal": false,
+"reason": "القوائم المالية قديمة"
+},
+"SYY": {
+"halal": false,
+"reason": "الديون 35% من القيمة السوقية"
+},
+"FWONK": {
+"halal": false,
+"reason": "ما فيه سعر أو عدد أسهم"
+},
+"METAM": {
+"halal": false,
+"reason": "ما فيه سعر أو عدد أسهم"
+},
+"BKLN": {
+"halal": false,
+"reason": "الشركة مو موجودة في SEC (غالباً أجنبية)"
+},
+"EXPD": {
+"halal": true,
+"reason": "متوافق"
+},
+"NXT": {
+"halal": false,
+"reason": "القوائم المالية قديمة"
+},
+"GMAB": {
+"halal": false,
+"reason": "ما فيه سعر أو عدد أسهم"
+},
+"TTD": {
+"halal": false,
+"reason": "ما فيه سعر أو عدد أسهم"
+},
+"ARES": {
+"halal": false,
+"reason": "ما فيه سعر أو عدد أسهم"
+},
+"ETSY": {
+"halal": false,
+"reason": "الديون 44% من القيمة السوقية، الكاش 34% من القيمة السوقية"
+},
+"FIS": {
+"halal": false,
+"reason": "الديون 146% من القيمة السوقية"
+},
+"SU": {
+"halal": false,
+"reason": "ما فيه سعر أو عدد أسهم"
+},
+"PPL": {
+"halal": false,
+"reason": "ما فيه سعر أو عدد أسهم"
+},
+"EXE": {
+"halal": true,
+"reason": "متوافق"
+},
+"WWD": {
+"halal": true,
+"reason": "متوافق"
+},
+"PINS": {
+"halal": false,
+"reason": "ما فيه سعر أو عدد أسهم"
+},
+"BHP": {
+"halal": false,
+"reason": "ما فيه سعر أو عدد أسهم"
+},
+"VYLR": {
+"halal": true,
+"reason": "متوافق"
+},
+"LII": {
+"halal": true,
+"reason": "متوافق"
+},
+"IWR": {
+"halal": false,
+"reason": "الشركة مو موجودة في SEC (غالباً أجنبية)"
+},
+"RY": {
+"halal": false,
+"reason": "النشاط محرم: بنوك"
+},
+"NBIX": {
+"halal": true,
+"reason": "متوافق"
+},
+"COPX": {
+"halal": false,
+"reason": "الشركة مو موجودة في SEC (غالباً أجنبية)"
+},
+"OKE": {
+"halal": false,
+"reason": "الديون 51% من القيمة السوقية"
+},
+"CLF": {
+"halal": false,
+"reason": "الديون 112% من القيمة السوقية"
+},
+"STT": {
+"halal": false,
+"reason": "النشاط محرم: بنوك"
+},
+"CFG": {
+"halal": false,
+"reason": "النشاط محرم: بنوك"
+},
+"PHM": {
+"halal": true,
+"reason": "متوافق"
+},
+"VO": {
+"halal": false,
+"reason": "الشركة مو موجودة في SEC (غالباً أجنبية)"
+},
+"LH": {
+"halal": true,
+"reason": "متوافق"
+},
+"IWB": {
+"halal": false,
+"reason": "الشركة مو موجودة في SEC (غالباً أجنبية)"
+},
+"CMS": {
+"halal": false,
+"reason": "الديون 86% من القيمة السوقية"
+},
+"RRC": {
+"halal": true,
+"reason": "متوافق"
+},
+"WPM": {
+"halal": false,
+"reason": "ما فيه سعر أو عدد أسهم"
+},
+"JD": {
+"halal": false,
+"reason": "ما فيه سعر أو عدد أسهم"
+},
+"FBTC": {
+"halal": true,
+"reason": "متوافق"
+},
+"NVR": {
+"halal": false,
+"reason": "القوائم المالية قديمة"
+},
+"QGEN": {
+"halal": false,
+"reason": "ما فيه سعر أو عدد أسهم"
+},
+"DOW": {
+"halal": false,
+"reason": "الديون 81% من القيمة السوقية"
+},
+"DOV": {
+"halal": true,
+"reason": "متوافق"
+},
+"APA": {
+"halal": false,
+"reason": "دخل الفوائد 100% من الإيرادات"
+},
+"SUNB": {
+"halal": true,
+"reason": "متوافق"
+},
+"Q": {
+"halal": true,
+"reason": "متوافق"
+},
+"NI": {
+"halal": false,
+"reason": "الديون 85% من القيمة السوقية"
+},
+"BNDX": {
+"halal": false,
+"reason": "الشركة مو موجودة في SEC (غالباً أجنبية)"
+},
+"FPS": {
+"halal": false,
+"reason": "ما فيه سعر أو عدد أسهم"
+},
+"ADM": {
+"halal": true,
+"reason": "متوافق"
+},
+"UL": {
+"halal": false,
+"reason": "ما فيه سعر أو عدد أسهم"
+},
+"RIO": {
+"halal": false,
+"reason": "ما فيه سعر أو عدد أسهم"
+},
+"EAT": {
+"halal": true,
+"reason": "متوافق"
+},
+"LUV": {
+"halal": true,
+"reason": "متوافق"
+},
+"IBN": {
+"halal": false,
+"reason": "النشاط محرم: بنوك"
+},
+"NLY": {
+"halal": false,
+"reason": "النشاط محرم: صناديق عقارية (REIT)"
+},
+"VRSK": {
+"halal": true,
+"reason": "متوافق"
+},
+"USMV": {
+"halal": false,
+"reason": "الشركة مو موجودة في SEC (غالباً أجنبية)"
+},
+"RVTY": {
+"halal": true,
+"reason": "متوافق"
+},
+"LVS": {
+"halal": false,
+"reason": "النشاط محرم: فنادق وكازينوهات"
+},
+"ZBH": {
+"halal": false,
+"reason": "الديون 36% من القيمة السوقية"
+},
+"HDB": {
+"halal": false,
+"reason": "النشاط محرم: بنوك"
+},
+"CHRW": {
+"halal": true,
+"reason": "متوافق"
+},
+"CDW": {
+"halal": false,
+"reason": "الديون 34% من القيمة السوقية"
+},
+"GNRC": {
+"halal": true,
+"reason": "متوافق"
+},
+"AVEM": {
+"halal": false,
+"reason": "الشركة مو موجودة في SEC (غالباً أجنبية)"
+},
+"TIP": {
+"halal": false,
+"reason": "الشركة مو موجودة في SEC (غالباً أجنبية)"
+},
+"LYB": {
+"halal": false,
+"reason": "الديون 66% من القيمة السوقية"
+},
+"DGX": {
+"halal": true,
+"reason": "متوافق"
+},
+"GEN": {
+"halal": false,
+"reason": "الديون 46% من القيمة السوقية"
+},
+"DINO": {
+"halal": true,
+"reason": "متوافق"
+},
+"OMC": {
+"halal": false,
+"reason": "الديون 40% من القيمة السوقية"
+},
+"STLD": {
+"halal": true,
+"reason": "متوافق"
+},
+"HIG": {
+"halal": false,
+"reason": "النشاط محرم: تأمين تقليدي"
+},
+"S": {
+"halal": false,
+"reason": "ما فيه سعر أو عدد أسهم"
+},
+"VLTO": {
+"halal": true,
+"reason": "متوافق"
+},
+"TSN": {
+"halal": false,
+"reason": "ما فيه سعر أو عدد أسهم"
+},
+"SPIB": {
+"halal": false,
+"reason": "الشركة مو موجودة في SEC (غالباً أجنبية)"
+},
+"TDY": {
+"halal": true,
+"reason": "متوافق"
+},
+"VONG": {
+"halal": false,
+"reason": "الشركة مو موجودة في SEC (غالباً أجنبية)"
+},
+"THC": {
+"halal": false,
+"reason": "الديون 61% من القيمة السوقية"
+},
+"RPRX": {
+"halal": false,
+"reason": "ما فيه سعر أو عدد أسهم"
+},
+"HALO": {
+"halal": false,
+"reason": "الديون 30% من القيمة السوقية"
+},
+"SPDW": {
+"halal": false,
+"reason": "الشركة مو موجودة في SEC (غالباً أجنبية)"
+},
+"TECH": {
+"halal": true,
+"reason": "متوافق"
+},
+"GFL": {
+"halal": false,
+"reason": "ما فيه سعر أو عدد أسهم"
+},
+"SCCO": {
+"halal": true,
+"reason": "متوافق"
+},
+"CIBR": {
+"halal": false,
+"reason": "الشركة مو موجودة في SEC (غالباً أجنبية)"
+},
+"USFD": {
+"halal": true,
+"reason": "متوافق"
+},
+"TZA": {
+"halal": false,
+"reason": "الشركة مو موجودة في SEC (غالباً أجنبية)"
+},
+"ENB": {
+"halal": false,
+"reason": "بيانات الكاش ناقصة"
+},
+"RL": {
+"halal": false,
+"reason": "ما فيه سعر أو عدد أسهم"
+},
+"KBWB": {
+"halal": false,
+"reason": "الشركة مو موجودة في SEC (غالباً أجنبية)"
+},
+"VICI": {
+"halal": false,
+"reason": "النشاط محرم: صناديق عقارية (REIT)"
+},
+"CF": {
+"halal": true,
+"reason": "متوافق"
+},
+"W": {
+"halal": false,
+"reason": "ما فيه سعر أو عدد أسهم"
+},
+"WCC": {
+"halal": false,
+"reason": "الديون 40% من القيمة السوقية"
+},
+"CHKP": {
+"halal": false,
+"reason": "ما فيه سعر أو عدد أسهم"
+},
+"CPNG": {
+"halal": false,
+"reason": "ما فيه سعر أو عدد أسهم"
+},
+"QXO": {
+"halal": false,
+"reason": "الديون 72% من القيمة السوقية"
+},
+"IYW": {
+"halal": false,
+"reason": "الشركة مو موجودة في SEC (غالباً أجنبية)"
+},
+"FIG": {
+"halal": false,
+"reason": "ما فيه سعر أو عدد أسهم"
+},
+"SCHH": {
+"halal": false,
+"reason": "الشركة مو موجودة في SEC (غالباً أجنبية)"
+},
+"FLUT": {
+"halal": false,
+"reason": "الديون 101% من القيمة السوقية"
+},
+"MP": {
+"halal": true,
+"reason": "متوافق"
+},
+"IT": {
+"halal": true,
+"reason": "متوافق"
+},
+"AU": {
+"halal": false,
+"reason": "ما فيه سعر أو عدد أسهم"
+},
+"OKLO": {
+"halal": false,
+"reason": "الكاش 40% من القيمة السوقية، دخل الفوائد 100% من الإيرادات"
+},
+"KYMR": {
+"halal": false,
+"reason": "دخل الفوائد 98% من الإيرادات"
+},
+"DOG": {
+"halal": false,
+"reason": "الشركة مو موجودة في SEC (غالباً أجنبية)"
+},
+"UMC": {
+"halal": false,
+"reason": "ما فيه سعر أو عدد أسهم"
+},
+"ARKG": {
+"halal": false,
+"reason": "الشركة مو موجودة في SEC (غالباً أجنبية)"
+},
+"ZBRA": {
+"halal": true,
+"reason": "متوافق"
+},
+"ROL": {
+"halal": true,
+"reason": "متوافق"
+},
+"WSO": {
+"halal": false,
+"reason": "ما فيه سعر أو عدد أسهم"
+},
+"CHD": {
+"halal": true,
+"reason": "متوافق"
+},
+"GRMN": {
+"halal": true,
+"reason": "متوافق"
+},
+"PEG": {
+"halal": false,
+"reason": "الديون 63% من القيمة السوقية"
+},
+"CORZ": {
+"halal": false,
+"reason": "النشاط محرم: إقراض وتمويل ربوي"
+},
+"DPZ": {
+"halal": false,
+"reason": "الديون 42% من القيمة السوقية"
+},
+"TROW": {
+"halal": true,
+"reason": "متوافق"
+},
+"BJ": {
+"halal": true,
+"reason": "متوافق"
+},
+"FROG": {
+"halal": true,
+"reason": "متوافق"
+},
+"BILL": {
+"halal": false,
+"reason": "الديون 34% من القيمة السوقية، دخل الفوائد 7% من الإيرادات"
+},
+"ONTO": {
+"halal": true,
+"reason": "متوافق"
+},
+"URTH": {
+"halal": false,
+"reason": "الشركة مو موجودة في SEC (غالباً أجنبية)"
+},
+"SNY": {
+"halal": false,
+"reason": "ما فيه سعر أو عدد أسهم"
+},
+"XHB": {
+"halal": false,
+"reason": "الشركة مو موجودة في SEC (غالباً أجنبية)"
+},
+"INFY": {
+"halal": false,
+"reason": "ما فيه سعر أو عدد أسهم"
+},
+"VTWO": {
+"halal": false,
+"reason": "الشركة مو موجودة في SEC (غالباً أجنبية)"
+},
+"IFF": {
+"halal": true,
+"reason": "متوافق"
+},
+"FE": {
+"halal": false,
+"reason": "ما فيه سعر أو عدد أسهم"
+},
+"BAI": {
+"halal": false,
+"reason": "الشركة مو موجودة في SEC (غالباً أجنبية)"
+},
+"ES": {
+"halal": false,
+"reason": "الديون 107% من القيمة السوقية"
+},
+"ALB": {
+"halal": true,
+"reason": "متوافق"
+},
+"MKC": {
+"halal": false,
+"reason": "ما فيه سعر أو عدد أسهم"
+},
+"PPG": {
+"halal": true,
+"reason": "متوافق"
+},
+"MDGL": {
+"halal": true,
+"reason": "متوافق"
+},
+"SW": {
+"halal": false,
+"reason": "الديون 62% من القيمة السوقية"
+},
+"BBIO": {
+"halal": true,
+"reason": "متوافق"
+},
+"IDEV": {
+"halal": false,
+"reason": "الشركة مو موجودة في SEC (غالباً أجنبية)"
+},
+"PAAS": {
+"halal": false,
+"reason": "ما فيه سعر أو عدد أسهم"
+},
+"ICLR": {
+"halal": false,
+"reason": "ما فيه سعر أو عدد أسهم"
+},
+"FTI": {
+"halal": true,
+"reason": "متوافق"
+},
+"SFM": {
+"halal": false,
+"reason": "القوائم المالية قديمة"
+},
+"XPO": {
+"halal": true,
+"reason": "متوافق"
+},
+"TRU": {
+"halal": false,
+"reason": "الديون 37% من القيمة السوقية"
+},
+"PR": {
+"halal": true,
+"reason": "متوافق"
+},
+"IEI": {
+"halal": false,
+"reason": "الشركة مو موجودة في SEC (غالباً أجنبية)"
+},
+"AFL": {
+"halal": false,
+"reason": "النشاط محرم: تأمين تقليدي"
+},
+"PRU": {
+"halal": false,
+"reason": "النشاط محرم: تأمين تقليدي"
+},
+"DRI": {
+"halal": true,
+"reason": "متوافق"
+},
+"DUOL": {
+"halal": false,
+"reason": "ما فيه سعر أو عدد أسهم"
+},
+"SGI": {
+"halal": false,
+"reason": "الديون 37% من القيمة السوقية"
+},
+"TKO": {
+"halal": false,
+"reason": "ما فيه سعر أو عدد أسهم"
+},
+"AMDL": {
+"halal": false,
+"reason": "الشركة مو موجودة في SEC (غالباً أجنبية)"
+},
+"LNT": {
+"halal": false,
+"reason": "ما فيه سعر أو عدد أسهم"
+},
+"PODD": {
+"halal": true,
+"reason": "متوافق"
+},
+"SCHP": {
+"halal": false,
+"reason": "الشركة مو موجودة في SEC (غالباً أجنبية)"
+},
+"CPAY": {
+"halal": false,
+"reason": "الديون 57% من القيمة السوقية"
+},
+"CP": {
+"halal": false,
+"reason": "بيانات الكاش ناقصة"
+},
+"TRI": {
+"halal": false,
+"reason": "ما فيه سعر أو عدد أسهم"
+},
+"MINT": {
+"halal": false,
+"reason": "الشركة مو موجودة في SEC (غالباً أجنبية)"
+},
+"STE": {
+"halal": true,
+"reason": "متوافق"
+},
+"AER": {
+"halal": false,
+"reason": "ما فيه سعر أو عدد أسهم"
+},
+"ITB": {
+"halal": false,
+"reason": "الشركة مو موجودة في SEC (غالباً أجنبية)"
+},
+"IQMM": {
+"halal": false,
+"reason": "الشركة مو موجودة في SEC (غالباً أجنبية)"
+},
+"HST": {
+"halal": false,
+"reason": "النشاط محرم: صناديق عقارية (REIT)"
+},
+"STRC": {
+"halal": false,
+"reason": "النشاط محرم: إقراض وتمويل ربوي"
+},
+"PCOR": {
+"halal": true,
+"reason": "متوافق"
+},
+"IP": {
+"halal": false,
+"reason": "الديون 55% من القيمة السوقية"
+},
+"KNX": {
+"halal": true,
+"reason": "متوافق"
+},
+"VGK": {
+"halal": false,
+"reason": "الشركة مو موجودة في SEC (غالباً أجنبية)"
+},
+"AEE": {
+"halal": false,
+"reason": "الديون 69% من القيمة السوقية"
+},
+"ANF": {
+"halal": false,
+"reason": "القوائم المالية قديمة"
+},
+"FDS": {
+"halal": true,
+"reason": "متوافق"
+},
+"ACGL": {
+"halal": false,
+"reason": "النشاط محرم: تأمين تقليدي"
+},
+"PYLD": {
+"halal": false,
+"reason": "الشركة مو موجودة في SEC (غالباً أجنبية)"
+},
+"BUD": {
+"halal": false,
+"reason": "النشاط محرم: خمور"
+},
+"OVV": {
+"halal": true,
+"reason": "متوافق"
+},
+"SBAC": {
+"halal": false,
+"reason": "النشاط محرم: صناديق عقارية (REIT)"
+},
+"SWK": {
+"halal": true,
+"reason": "متوافق"
+},
+"MOH": {
+"halal": false,
+"reason": "النشاط محرم: تأمين تقليدي"
+},
+"CCEP": {
+"halal": false,
+"reason": "ما فيه سعر أو عدد أسهم"
+},
+"HNGE": {
+"halal": false,
+"reason": "ما فيه سعر أو عدد أسهم"
+},
+"EXR": {
+"halal": false,
+"reason": "النشاط محرم: صناديق عقارية (REIT)"
+},
+"CVE": {
+"halal": false,
+"reason": "ما فيه سعر أو عدد أسهم"
+},
+"PNR": {
+"halal": true,
+"reason": "متوافق"
+},
+"GFS": {
+"halal": false,
+"reason": "ما فيه سعر أو عدد أسهم"
+},
+"BR": {
+"halal": true,
+"reason": "متوافق"
+},
+"QSR": {
+"halal": false,
+"reason": "ما فيه سعر أو عدد أسهم"
+},
+"ITT": {
+"halal": true,
+"reason": "متوافق"
+},
+"TXRH": {
+"halal": true,
+"reason": "متوافق"
+},
+"TW": {
+"halal": false,
+"reason": "ما فيه سعر أو عدد أسهم"
+},
+"MOS": {
+"halal": false,
+"reason": "الديون 92% من القيمة السوقية"
+},
+"MANH": {
+"halal": true,
+"reason": "متوافق"
+},
+"SPLV": {
+"halal": false,
+"reason": "الشركة مو موجودة في SEC (غالباً أجنبية)"
+},
+"ENPH": {
+"halal": false,
+"reason": "الكاش 32% من القيمة السوقية"
+},
+"SPYV": {
+"halal": false,
+"reason": "الشركة مو موجودة في SEC (غالباً أجنبية)"
+},
+"EPAM": {
+"halal": true,
+"reason": "متوافق"
+},
+"INCY": {
+"halal": false,
+"reason": "القوائم المالية قديمة"
+},
+"WTW": {
+"halal": false,
+"reason": "النشاط محرم: تأمين تقليدي"
+},
+"BIDU": {
+"halal": false,
+"reason": "ما فيه سعر أو عدد أسهم"
+},
+"RRX": {
+"halal": false,
+"reason": "الديون 40% من القيمة السوقية"
+}
+}
