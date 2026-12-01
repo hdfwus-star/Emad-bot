@@ -359,7 +359,7 @@ def manage_orders():
         for leg in [o] + list(o.legs or []):
             if leg.side == OrderSide.SELL and leg.order_type == OrderType.STOP and leg.stop_price:
                 stops[leg.symbol] = leg
-    for p in trading.get_all_positions():
+    for p in my_positions():
         leg = stops.get(p.symbol)
         if not leg:
             continue
@@ -375,12 +375,34 @@ def manage_orders():
                 log.warning("ما قدرت أنقل وقف %s: %s", p.symbol, e)
 
 
+GUARDIAN_SYMBOLS = {"SPUS", "SPSK"}   # صفقات الحارس — بوت المضاربة ما يلمسها
+
+
+def my_positions():
+    return [p for p in trading.get_all_positions() if p.symbol not in GUARDIAN_SYMBOLS]
+
+
+def close_mine():
+    """يقفل صفقات المضاربة بس (ويلغي أوامرها) ويخلي صفقات الحارس."""
+    for o in trading.get_orders():
+        if o.symbol not in GUARDIAN_SYMBOLS:
+            try:
+                trading.cancel_order_by_id(o.id)
+            except Exception:
+                pass
+    for p in my_positions():
+        try:
+            trading.close_position(p.symbol)
+        except Exception as e:
+            log.warning("ما قدرت أقفل %s: %s", p.symbol, e)
+
+
 _vwap_checked: dict = {}
 
 
 def exit_below_vwap():
     """خروج بالزخم: إذا قفلت شمعة 5 دقايق تحت VWAP نبيع (نخلي الرابح يمشي لين ينكسر الزخم)."""
-    for p in trading.get_all_positions():
+    for p in my_positions():
         bars = today_bars(p.symbol)
         if bars.empty or _vwap_checked.get(p.symbol) == bars.index[-1]:
             continue
@@ -457,14 +479,14 @@ def run():
             log.info("⏸️ انتهت فترة هالتشغيلة — أوامر الوقف والهدف تبقى عند الوسيط")
             return
         if now.time() >= S.flatten_at:
-            trading.close_all_positions(cancel_orders=True)
+            close_mine()
             log.info("🔒 قفلت كل الصفقات قبل الإغلاق. انتهى اليوم.")
             break
 
         acct = trading.get_account()
         pnl = (float(acct.equity) - start_equity) / start_equity
         if pnl <= -DAILY_LOSS_LIMIT:
-            trading.close_all_positions(cancel_orders=True)
+            close_mine()
             log.warning("🛑 وصلنا حد الخسارة اليومي (%.1f%%). وقف لين بكرة.", pnl * 100)
             notify(f"🛑 حد الخسارة اليومي ({pnl * 100:.1f}%) — قفلت كل شي ووقفت لين بكرة")
             break
@@ -484,7 +506,7 @@ def run():
             last_scan = now
             log.info("قائمة المراقبة: %s", watchlist or "لا شيء")
 
-        open_syms = {p.symbol for p in trading.get_all_positions()}
+        open_syms = {p.symbol for p in my_positions()}
         can_trade = trades_today < MAX_TRADES_PER_DAY and len(open_syms) < MAX_OPEN_POSITIONS
 
         for sym in watchlist if can_trade else []:

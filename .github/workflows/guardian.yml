@@ -1,0 +1,45 @@
+name: guardian
+# عماد الحارس — صندوق المؤشر الحلال + فلتر الاتجاه (حساب ورقي)
+# التلقائي: كل يوم تداول الساعة 14:50 UTC (بعد الافتتاح بساعة شتاءً وبعده بساعتين صيفاً)
+# اليدوي: اختر backtest (اختبار وتقرير) أو live (تطبيق الآن)
+on:
+  schedule:
+    - cron: "50 14 * * 1-5"
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: "backtest = اختبار وتقرير · live = تطبيق على الحساب الورقي"
+        type: choice
+        options: [backtest, live]
+        default: backtest
+permissions:
+  contents: write
+concurrency:
+  group: guardian
+  cancel-in-progress: false
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+      - run: pip install -r requirements.txt
+      - name: Guardian
+        env:
+          ALPACA_KEY: ${{ secrets.ALPACA_KEY }}
+          ALPACA_SECRET: ${{ secrets.ALPACA_SECRET }}
+          TELEGRAM_TOKEN: ${{ secrets.TELEGRAM_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+        run: python guardian.py ${{ github.event.inputs.mode || 'live' }}
+      - name: Save
+        if: always()
+        run: |
+          git config user.name "trading-bot"
+          git config user.email "bot@users.noreply.github.com"
+          for f in guardian_report.md guardian_choice.json guardian_log.csv; do [ -f "$f" ] && git add "$f"; done
+          git commit -m "الحارس $(date -u +%F)" || echo "nothing new"
+          for i in 1 2 3; do git pull --rebase -X theirs && git push && break; git rebase --abort 2>/dev/null; sleep 5; done
