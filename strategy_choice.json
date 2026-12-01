@@ -1,9 +1,12 @@
 {
- "variant": "وقف أوسع بدون تعادل",
+ "variant": "اختراق 15د + خروج VWAP",
  "params": {
-  "atr_stop_mult": 1.5,
-  "breakeven_r": 0
+  "use_pullback": false,
+  "orb_stop": "low",
+  "exit_mode": "vwap",
+  "breakeven_r": 0,
+  "max_vwap_extension": 0.05
  },
- "note": "اختيار مؤقت لين يخلص التدريب المصحح (بدون نظر للمستقبل)",
+ "note": "الوحيدة الموجبة في الفترتين (آخر 6 شهور +0.09R على 128 صفقة، والست شهور قبلها +0.09R على 221). مؤقت لين التدريب المصحح.",
  "ml": false
 }
